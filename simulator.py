@@ -1,7 +1,7 @@
 """
 실시간 네트워크 트래픽 시뮬레이터
 
-train.py 가 따로 떼어 둔 '테스트 구간' 플로우(models/test_samples.csv)를 골라 /api/predict 로 계속 전송합니다.
+train.py 가 따로 떼어 둔 '테스트 구간' 플로우(models_block/test_samples.csv, 기본값)를 골라 /api/predict 로 계속 전송합니다.
 (학습에 쓴 데이터로 시연하면 결과가 좋아 보이는 착시가 생기므로, 학습에 쓰지 않은 데이터만 사용)
 정답 라벨도 함께 보내 대시보드가 '시연 중 정확도'를 집계합니다.
 
@@ -19,7 +19,7 @@ import requests
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--url", default=os.environ.get("API_URL", "http://127.0.0.1:8000/api/predict"))
-parser.add_argument("--samples", default=os.environ.get("SAMPLES", "models/test_samples.csv"))
+parser.add_argument("--samples", default=os.environ.get("SAMPLES", "models_block/test_samples.csv"))
 parser.add_argument("--rate", type=float, default=2.0, help="초당 전송 건수")
 parser.add_argument("--attack-ratio", type=float, default=0.4, help="공격 플로우 비율 (0~1)")
 parser.add_argument("--count", type=int, default=0, help="전송 건수 (0=무한)")

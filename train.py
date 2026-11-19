@@ -236,6 +236,7 @@ def main():
     ap.add_argument("--epochs-ae", type=int, default=15)
     ap.add_argument("--epochs-mlp", type=int, default=10)
     ap.add_argument("--rf-trees", type=int, default=100)
+    ap.add_argument("--rf-depth", type=int, default=20, help="RF 트리 최대 깊이 (서버용 경량 모델: --rf-trees 50 --rf-depth 10)")
     ap.add_argument("--skip-lr", action="store_true", help="Logistic Regression 건너뛰기 (대용량에서 느릴 때)")
     ap.add_argument("--models-dir", default="models")
     ap.add_argument("--results-dir", default="results")
@@ -293,7 +294,7 @@ def main():
         lambda r: mlp_cpu(torch.from_numpy(core.transform(scaler, r))).argmax(1).numpy(), raw_te)
 
     t = time.time()
-    rf = RandomForestClassifier(n_estimators=args.rf_trees, max_depth=20, class_weight="balanced_subsample",
+    rf = RandomForestClassifier(n_estimators=args.rf_trees, max_depth=args.rf_depth, class_weight="balanced_subsample",
                                 n_jobs=-1, random_state=args.seed)
     rf.fit(Z_tr, y_tr)
     timing["Random Forest"] = time.time() - t
@@ -345,10 +346,12 @@ def main():
     joblib.dump(rf, os.path.join(args.models_dir, "rf_classifier.joblib"), compress=3)
     torch.save({"state_dict": ae_cpu.state_dict(), "input_dim": Z_tr.shape[1], "threshold": ae_threshold},
                os.path.join(args.models_dir, "autoencoder.pt"))
+    torch.save({"state_dict": mlp_cpu.state_dict(), "input_dim": Z_tr.shape[1], "n_classes": len(classes)},
+               os.path.join(args.models_dir, "mlp_classifier.pt"))      # 서버에서 RF 대신 MLP 를 고를 수 있도록 저장
     core.save_meta(args.models_dir, {
         "classes": classes, "feature_names": feature_names, "n_features": len(feature_names),
         "rf_importances": [float(v) for v in rf.feature_importances_],
-        "ae_threshold": ae_threshold, "split": args.split, "data_file": os.path.basename(args.data),
+        "ae_threshold": ae_threshold, "split": args.split, "rf_trees": args.rf_trees, "rf_depth": args.rf_depth, "data_file": os.path.basename(args.data),
         "data_info": info, "n_train": int(len(tr)), "n_test": int(len(te)),
         "trained_at": time.strftime("%Y-%m-%d %H:%M:%S")})
     rng = np.random.RandomState(args.seed)                     # 시뮬레이터는 '테스트 구간' 샘플만 사용 (학습 데이터로 시연하지 않도록)

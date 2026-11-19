@@ -4,7 +4,7 @@
   사용 클래스별 행 수: {'BENIGN': 50000, 'DDoS': 50000, 'PortScan': 50000, 'FTP-Patator': 5931, 'SSH-Patator': 3219}  | 피처 78개 | 분할 방식: random
   학습 127,320행 / 테스트 31,830행
 [2/6] 실험 A: 공격 유형 분류 (LR vs MLP vs RF)
-  Logistic Regression 완료 (8초)
+  Logistic Regression 완료 (11초)
     [MLP] 에폭 1/10  손실 0.4769
     [MLP] 에폭 2/10  손실 0.0803
     [MLP] 에폭 3/10  손실 0.0661
@@ -15,9 +15,9 @@
     [MLP] 에폭 8/10  손실 0.0413
     [MLP] 에폭 9/10  손실 0.0387
     [MLP] 에폭 10/10  손실 0.0372
-  Logistic Regression  정확도 98.55%  Macro P/R/F1 95.69/98.89/97.15%  지연 0.41ms(중앙값)
-  MLP                  정확도 99.28%  Macro P/R/F1 98.88/99.41/99.14%  지연 0.61ms(중앙값)
-  Random Forest        정확도 99.97%  Macro P/R/F1 99.98/99.98/99.98%  지연 13.15ms(중앙값)
+  Logistic Regression  정확도 98.55%  Macro P/R/F1 95.69/98.89/97.15%  지연 0.58ms(중앙값)
+  MLP                  정확도 99.28%  Macro P/R/F1 98.88/99.41/99.14%  지연 0.58ms(중앙값)
+  Random Forest        정확도 99.97%  Macro P/R/F1 99.98/99.98/99.98%  지연 14.33ms(중앙값)
 [3/6] 실험 B: 이상 탐지 (Isolation Forest vs Autoencoder, 정상 트래픽만 학습)
     [AE] 에폭 1/15  복원 손실 0.73692
     [AE] 에폭 2/15  복원 손실 0.36844

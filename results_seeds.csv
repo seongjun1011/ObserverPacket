@@ -1,0 +1,31 @@
+﻿분할,실험,모델,시드 수,지표,평균,표준편차,최소,최대
+block,분류,Logistic Regression,3,Macro F1,97.08,0.17,96.95,97.27
+block,분류,Logistic Regression,3,정확도,98.76,0.17,98.66,98.95
+block,분류,MLP,3,Macro F1,98.59,1.03,97.40,99.19
+block,분류,MLP,3,정확도,99.15,0.35,98.74,99.37
+block,분류,Random Forest,3,Macro F1,98.92,0.29,98.58,99.10
+block,분류,Random Forest,3,정확도,99.41,0.49,98.84,99.72
+block,이상 탐지,Isolation Forest,3,ROC-AUC,0.6341,0.0079,0.6251,0.6397
+block,이상 탐지,Isolation Forest,3,공격 재현율(%),5.26,0.07,5.21,5.34
+block,이상 탐지,Autoencoder,3,ROC-AUC,0.7698,0.0138,0.7569,0.7844
+block,이상 탐지,Autoencoder,3,공격 재현율(%),27.84,0.83,27.10,28.74
+random,분류,Logistic Regression,3,Macro F1,96.86,0.48,96.31,97.15
+random,분류,Logistic Regression,3,정확도,98.39,0.24,98.11,98.55
+random,분류,MLP,3,Macro F1,98.37,0.70,97.76,99.14
+random,분류,MLP,3,정확도,99.01,0.25,98.78,99.28
+random,분류,Random Forest,3,Macro F1,99.94,0.04,99.90,99.98
+random,분류,Random Forest,3,정확도,99.95,0.02,99.93,99.97
+random,이상 탐지,Isolation Forest,3,ROC-AUC,0.6726,0.0192,0.6517,0.6896
+random,이상 탐지,Isolation Forest,3,공격 재현율(%),7.81,0.20,7.59,7.96
+random,이상 탐지,Autoencoder,3,ROC-AUC,0.8261,0.0023,0.8240,0.8285
+random,이상 탐지,Autoencoder,3,공격 재현율(%),29.77,0.15,29.61,29.92
+block_rf50,분류,Logistic Regression,3,Macro F1,97.08,0.17,96.95,97.27
+block_rf50,분류,Logistic Regression,3,정확도,98.76,0.17,98.66,98.95
+block_rf50,분류,MLP,3,Macro F1,98.59,1.03,97.40,99.19
+block_rf50,분류,MLP,3,정확도,99.15,0.35,98.74,99.37
+block_rf50,분류,Random Forest,3,Macro F1,99.12,0.14,99.01,99.27
+block_rf50,분류,Random Forest,3,정확도,99.45,0.41,98.97,99.70
+block_rf50,이상 탐지,Isolation Forest,3,ROC-AUC,0.6341,0.0079,0.6251,0.6397
+block_rf50,이상 탐지,Isolation Forest,3,공격 재현율(%),5.26,0.07,5.21,5.34
+block_rf50,이상 탐지,Autoencoder,3,ROC-AUC,0.7698,0.0138,0.7569,0.7844
+block_rf50,이상 탐지,Autoencoder,3,공격 재현율(%),27.84,0.83,27.10,28.74

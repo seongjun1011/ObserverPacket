@@ -166,4 +166,11 @@ def load_artifacts(models_dir):
     ae = TrafficAutoencoder(ckpt["input_dim"])
     ae.load_state_dict(ckpt["state_dict"])
     ae.eval()
-    return {"scaler": scaler, "rf": rf, "ae": ae, "meta": meta, "ae_threshold": float(ckpt["threshold"])}
+    mlp = None                                              # MLP 는 선택 사항 (예전 학습 결과에는 없을 수 있음)
+    mlp_path = os.path.join(models_dir, "mlp_classifier.pt")
+    if os.path.exists(mlp_path):
+        mk = torch.load(mlp_path, map_location="cpu", weights_only=True)
+        mlp = TrafficMLP(mk["input_dim"], mk["n_classes"])
+        mlp.load_state_dict(mk["state_dict"])
+        mlp.eval()
+    return {"scaler": scaler, "rf": rf, "mlp": mlp, "ae": ae, "meta": meta, "ae_threshold": float(ckpt["threshold"])}

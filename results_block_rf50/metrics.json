@@ -1,0 +1,185 @@
+{
+  "split": "block",
+  "data_info": {
+    "rows_raw": 2573889,
+    "rows_target_labels": 2573889,
+    "rows_after_dropna": 2571981,
+    "rows_after_dedup": 2322915,
+    "counts": {
+      "BENIGN": 50000,
+      "DDoS": 50000,
+      "PortScan": 50000,
+      "FTP-Patator": 5931,
+      "SSH-Patator": 3219
+    }
+  },
+  "classification": {
+    "Logistic Regression": {
+      "accuracy": 0.9865539882504477,
+      "macro_precision": 0.9550573102311919,
+      "macro_recall": 0.9883473680189632,
+      "macro_f1": 0.9701768086574031,
+      "per_class": {
+        "BENIGN": {
+          "precision": 0.9883034987794955,
+          "recall": 0.9717,
+          "f1": 0.9799314239612748,
+          "support": 10000
+        },
+        "DDoS": {
+          "precision": 0.9875259875259875,
+          "recall": 0.9975,
+          "f1": 0.9924879359235859,
+          "support": 10000
+        },
+        "PortScan": {
+          "precision": 0.9977820344792822,
+          "recall": 0.9897,
+          "f1": 0.9937245845674983,
+          "support": 10000
+        },
+        "FTP-Patator": {
+          "precision": 0.9726594863297432,
+          "recall": 0.9890480202190396,
+          "f1": 0.9807852965747702,
+          "support": 1187
+        },
+        "SSH-Patator": {
+          "precision": 0.8290155440414507,
+          "recall": 0.9937888198757764,
+          "f1": 0.903954802259887,
+          "support": 644
+        }
+      },
+      "latency": {
+        "median_ms": 0.5194500554352999,
+        "p95_ms": 0.5554999224841595
+      },
+      "train_seconds": 7.869582891464233
+    },
+    "MLP": {
+      "accuracy": 0.9936539851088562,
+      "macro_precision": 0.9906570574683945,
+      "macro_recall": 0.9931643520122234,
+      "macro_f1": 0.9918877766480291,
+      "per_class": {
+        "BENIGN": {
+          "precision": 0.9863217365447517,
+          "recall": 0.9951,
+          "f1": 0.9906914231669073,
+          "support": 10000
+        },
+        "DDoS": {
+          "precision": 0.9976993097929379,
+          "recall": 0.9974,
+          "f1": 0.9975496324448667,
+          "support": 10000
+        },
+        "PortScan": {
+          "precision": 0.9980821641263753,
+          "recall": 0.9888,
+          "f1": 0.9934194002109811,
+          "support": 10000
+        },
+        "FTP-Patator": {
+          "precision": 0.9940828402366864,
+          "recall": 0.9907329401853412,
+          "f1": 0.9924050632911392,
+          "support": 1187
+        },
+        "SSH-Patator": {
+          "precision": 0.9770992366412213,
+          "recall": 0.9937888198757764,
+          "f1": 0.985373364126251,
+          "support": 644
+        }
+      },
+      "latency": {
+        "median_ms": 0.5648499354720116,
+        "p95_ms": 0.6235199747607112
+      },
+      "train_seconds": 29.314898252487183
+    },
+    "Random Forest": {
+      "accuracy": 0.9897269956960196,
+      "macro_precision": 0.9935229064979512,
+      "macro_recall": 0.9867450179218971,
+      "macro_f1": 0.9900624966120789,
+      "per_class": {
+        "BENIGN": {
+          "precision": 0.9900699158982673,
+          "recall": 0.9771,
+          "f1": 0.9835422014192964,
+          "support": 10000
+        },
+        "DDoS": {
+          "precision": 0.9775446165914885,
+          "recall": 0.9969,
+          "f1": 0.9871274383602336,
+          "support": 10000
+        },
+        "PortScan": {
+          "precision": 1.0,
+          "recall": 0.9961,
+          "f1": 0.9980461900706378,
+          "support": 10000
+        },
+        "FTP-Patator": {
+          "precision": 1.0,
+          "recall": 0.991575400168492,
+          "f1": 0.9957698815566836,
+          "support": 1187
+        },
+        "SSH-Patator": {
+          "precision": 1.0,
+          "recall": 0.9720496894409938,
+          "f1": 0.9858267716535433,
+          "support": 644
+        }
+      },
+      "latency": {
+        "median_ms": 7.445350056514144,
+        "p95_ms": 7.992065069265664
+      },
+      "train_seconds": 3.816063165664673
+    }
+  },
+  "anomaly": {
+    "Isolation Forest": {
+      "threshold": 0.5522178594813537,
+      "roc_auc": 0.6251460812605928,
+      "pr_auc": 0.7313344720142794,
+      "precision": 0.5594886922320551,
+      "recall": 0.05212770830470432,
+      "f1": 0.0953697883930442,
+      "false_positive_rate": 0.0896,
+      "recall_by_attack": {
+        "DDoS": 0.1138,
+        "PortScan": 0.0,
+        "FTP-Patator": 0.0,
+        "SSH-Patator": 0.0
+      },
+      "train_seconds": 1.0925309658050537
+    },
+    "Autoencoder": {
+      "threshold": 0.2501090466976166,
+      "roc_auc": 0.7569207594704777,
+      "pr_auc": 0.823466178311749,
+      "precision": 0.8429396748622867,
+      "recall": 0.2873894920067793,
+      "f1": 0.42863974858235976,
+      "false_positive_rate": 0.1169,
+      "recall_by_attack": {
+        "DDoS": 0.5697,
+        "PortScan": 0.0572,
+        "FTP-Patator": 0.004212299915754001,
+        "SSH-Patator": 0.0
+      },
+      "train_seconds": 11.00328803062439,
+      "latency": {
+        "median_ms": 1.105650095269084,
+        "p95_ms": 1.2522148666903377
+      }
+    }
+  }
+}

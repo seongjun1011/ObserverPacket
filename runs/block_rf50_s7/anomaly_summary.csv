@@ -1,0 +1,3 @@
+﻿모델,ROC-AUC,PR-AUC,Precision(%),Recall(%),F1(%),정상 오탐률(%),재현율 DDoS(%),재현율 PortScan(%),재현율 FTP-Patator(%),재현율 SSH-Patator(%)
+Isolation Forest,0.6376,0.7422,56.08,5.24,9.58,8.95,11.43,0.00,0.00,0.00
+Autoencoder,0.7681,0.8219,83.11,27.10,40.87,12.02,56.60,2.51,0.42,0.00

@@ -84,7 +84,16 @@
   .btn:hover { background: var(--surface-2); }
   .btn:focus-visible, .seg button:focus-visible { outline: 2px solid var(--c-ddos); outline-offset: 2px; }
 
-  .modelbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
+  .modelbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .demo { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; padding: 10px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); }
+  .demo .lbl { font-size: 12.5px; font-weight: 600; color: var(--ink-2); margin-right: 4px; }
+  .demo .hint { font-size: 12px; color: var(--muted); margin-left: auto; }
+  .btn.atk { gap: 7px; }
+  .btn.atk:disabled { opacity: .45; cursor: not-allowed; }
+  .inj { display: none; align-items: center; gap: 10px; font-size: 12.5px; color: var(--ink-1); }
+  .inj.on { display: inline-flex; }
+  .inj .track { width: 140px; margin-top: 0; }
+  tr.injected td:first-child { box-shadow: inset 3px 0 0 var(--s-crit); }
   .chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); color: var(--ink-2); font-size: 12px; white-space: nowrap; }
   .chip b { color: var(--ink-1); font-weight: 600; }
 
@@ -222,6 +231,13 @@
   </header>
 
   <div class="modelbar" id="modelbar"></div>
+
+  <div class="demo" role="group" aria-label="시연용 공격 주입">
+    <span class="lbl">공격 시나리오 주입</span>
+    <span id="atkBtns" style="display:contents"></span>
+    <span class="inj" id="inj"><span id="injText"></span><span class="track"><span class="fill" id="injFill" style="display:block"></span></span></span>
+    <span class="hint">테스트 구간의 실제 공격 플로우를 공격자 1명(203.0.113.66)이 보낸 것처럼 재생 · 실제 패킷은 보내지 않음</span>
+  </div>
 
   <section class="kpis" id="kpis" aria-label="핵심 지표"></section>
 
@@ -528,7 +544,7 @@ function renderLogs(d) {
   if (d.logs.length) em.replaceChildren('조건에 맞는 최근 로그가 없습니다.');
   else em.replaceChildren('아직 수신된 트래픽이 없습니다. ', el('span', 'python simulator.py', 'mono'), ' 를 실행하세요.');
   rows.forEach(({ l, fresh: f }) => {
-    const tr = el('tr'); if (f) tr.className = 'fresh';
+    const tr = el('tr'); tr.className = [f ? 'fresh' : '', l.source === 'inject' ? 'injected' : ''].join(' ').trim();
     const info = clsInfo(l.attack_type), s = SEV[l.severity] || SEV.SAFE;
     const type = el('span', null, 'type'); type.append(dot(info.color), el('span', info.ko));
     const risk = el('span', null, 'riskcell'); const mb = el('span', null, 'minibar'); const mi = el('i'); mi.style.width = l.risk_score + '%'; mi.style.background = s.color; mb.append(mi);
@@ -549,7 +565,17 @@ function renderLogs(d) {
 }
 
 /* ---------- 갱신 루프 ---------- */
-function renderAll(d) { renderKpis(d); renderRisk(d); renderDist(d); renderSeverity(d); renderLatency(d); renderFeats(d); renderLogs(d); prevTotal = d.stats.total; }
+function renderInjection(d) {
+  const inj = d.injection || {}, on = !!inj.attack;
+  document.querySelectorAll('.btn.atk').forEach(b => b.disabled = on);
+  $('#inj').classList.toggle('on', on);
+  if (on) {
+    const info = clsInfo(inj.attack), p = inj.total ? inj.done / inj.total * 100 : 0;
+    $('#injText').textContent = `${info.ko} 주입 중 ${inj.done}/${inj.total}`;
+    $('#injFill').style.width = p + '%'; $('#injFill').style.background = info.color;
+  }
+}
+function renderAll(d) { renderInjection(d); renderKpis(d); renderRisk(d); renderDist(d); renderSeverity(d); renderLatency(d); renderFeats(d); renderLogs(d); prevTotal = d.stats.total; }
 function setLive(state, text) { const lv = $('#live'); lv.className = 'live ' + state; $('#liveText').textContent = text; }
 
 async function refresh() {
@@ -570,11 +596,23 @@ async function refresh() {
 fetch('/api/model-info').then(r => r.json()).then(m => {
   const chip = (k, v) => { const c = el('span', null, 'chip'); c.append(el('span', k), el('b', v)); return c; };
   $('#modelbar').replaceChildren(
-    chip('분류', 'Random Forest'), chip('이상 탐지', 'Autoencoder'), chip('피처', `${m.n_features}개`),
+    chip('분류', m.classifier || 'Random Forest'), chip('이상 탐지', 'Autoencoder'), chip('피처', `${m.n_features}개`),
     chip('평가 분할', m.split), chip('AE 기준값', m.ae_threshold.toPrecision(3)),
     chip('학습', `${fmt(m.n_train)}행`), chip('학습 시각', m.trained_at || '-'));
 }).catch(() => {});
 
+CLASSES.filter(c => c !== 'BENIGN').forEach(c => {
+  const b = el('button', null, 'btn atk'); b.type = 'button'; b.append(dot(clsInfo(c).color), el('span', clsInfo(c).ko));
+  b.addEventListener('click', async () => {
+    document.querySelectorAll('.btn.atk').forEach(x => x.disabled = true);
+    try {
+      const r = await fetch('/api/demo/inject', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ attack: c, count: 40, rate: 8 }) });
+      if (!r.ok) { const e = await r.json().catch(() => ({})); alert(e.detail || '주입 실패'); }
+    } catch (e) { alert('서버에 연결하지 못했습니다'); }
+    refresh();
+  });
+  $('#atkBtns').append(b);
+});
 $('#pauseBtn').addEventListener('click', e => {
   paused = !paused; e.currentTarget.textContent = paused ? '다시 시작' : '일시정지'; e.currentTarget.setAttribute('aria-pressed', paused);
   if (paused) setLive('paused', '일시정지됨'); else refresh();
