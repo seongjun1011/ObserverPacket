@@ -1,0 +1,14 @@
+# 데이터: 용량이 커서(최대 800MB) 올리지 않음. 받는 방법은 README / DEVLOG 참고
+data/*
+!data/.gitkeep
+
+# 합성 데이터 점검 결과 (실제 성능 아님, 혼동 방지)
+results_demo*/
+models_demo*/
+demo_*.log
+
+# 실행 중 생기는 로그·캐시
+server.log
+simulator_live.log
+__pycache__/
+*.pyc

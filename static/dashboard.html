@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>실시간 네트워크 트래픽 이상 탐지 대시보드</title>
+<style>
+  :root { --bg:#0f172a; --card:#1e293b; --line:#334155; --muted:#94a3b8; --text:#f8fafc;
+          --safe:#4ade80; --warn:#facc15; --crit:#f87171; --accent:#60a5fa; }
+  * { box-sizing: border-box; }
+  body { font-family: 'Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',sans-serif; background:var(--bg); color:var(--text); margin:0; padding:24px; }
+  .header { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; border-bottom:1px solid var(--line); padding-bottom:16px; }
+  h1 { font-size:20px; margin:0; }
+  .sub { color:var(--muted); font-size:12px; margin-top:4px; }
+  #status { font-size:13px; padding:4px 10px; border-radius:999px; border:1px solid var(--line); }
+  #status.ok { color:var(--safe); } #status.bad { color:var(--crit); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-top:18px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .card h3 { margin:0 0 6px; font-size:12px; font-weight:600; color:var(--muted); }
+  .card .val { font-size:26px; font-weight:800; font-variant-numeric:tabular-nums; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-top:16px; }
+  .panel h2 { margin:0 0 10px; font-size:14px; color:var(--muted); font-weight:600; }
+  svg { width:100%; height:150px; display:block; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th,td { padding:9px 10px; text-align:left; border-bottom:1px solid var(--line); white-space:nowrap; }
+  th { color:var(--muted); font-weight:600; background:#0b1220; position:sticky; top:0; }
+  .tablewrap { overflow-x:auto; border-radius:10px; }
+  .SAFE { color:var(--safe); font-weight:700; } .WARNING { color:var(--warn); font-weight:700; } .CRITICAL { color:var(--crit); font-weight:700; }
+  .why { color:var(--muted); font-size:12px; white-space:normal; min-width:220px; }
+  .empty { color:var(--muted); padding:20px; text-align:center; }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <h1>AI 기반 실시간 네트워크 침입 탐지(IDS) 관제 대시보드</h1>
+      <div class="sub" id="modelinfo">모델 정보를 불러오는 중…</div>
+    </div>
+    <span id="status" class="bad">연결 중…</span>
+  </div>
+
+  <div class="grid" id="summary"></div>
+
+  <div class="panel">
+    <h2>위험도 점수 추이 (최근 60건) · 점선: 주의 40 / 위험 75</h2>
+    <svg id="chart" viewBox="0 0 600 150" preserveAspectRatio="none"></svg>
+  </div>
+
+  <div class="panel">
+    <h2>최근 탐지 로그</h2>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>시각</th><th>출발지 IP</th><th>목적지 IP:Port</th><th>탐지 유형</th><th>신뢰도</th>
+          <th>위험도</th><th>등급</th><th>지연</th><th>정답 대조</th><th>탐지 근거 후보 (중요도 x 평소와의 차이)</th></tr></thead>
+        <tbody id="logs"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="empty">아직 수신된 트래픽이 없습니다. python simulator.py 를 실행하세요.</div>
+  </div>
+
+<script>
+  // 서버에서 받은 문자열은 모두 textContent 로만 넣는다 (innerHTML 사용 금지: 외부 입력이 스크립트로 실행되는 XSS 방지)
+  const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
+  const NS = 'http://www.w3.org/2000/svg';
+
+  function card(title, value) { const c = el('div', undefined, 'card'); c.append(el('h3', title), el('div', String(value), 'val')); return c; }
+
+  function drawChart(values) {
+    const svg = document.getElementById('chart'); svg.replaceChildren();
+    const W = 600, H = 150, pad = 6, y = v => H - pad - (v / 100) * (H - 2 * pad);
+    [[40, '#facc15'], [75, '#f87171']].forEach(([v, color]) => {
+      const l = document.createElementNS(NS, 'line');
+      l.setAttribute('x1', 0); l.setAttribute('x2', W); l.setAttribute('y1', y(v)); l.setAttribute('y2', y(v));
+      l.setAttribute('stroke', color); l.setAttribute('stroke-dasharray', '4 4'); l.setAttribute('stroke-width', 1); svg.append(l);
+    });
+    if (values.length < 2) return;
+    const step = W / 59, pts = values.map((v, i) => `${(60 - values.length + i) * step},${y(v)}`).join(' ');
+    const p = document.createElementNS(NS, 'polyline');
+    p.setAttribute('points', pts); p.setAttribute('fill', 'none'); p.setAttribute('stroke', '#60a5fa'); p.setAttribute('stroke-width', 2); svg.append(p);
+  }
+
+  async function refresh() {
+    try {
+      const data = await (await fetch('/api/dashboard-data')).json();
+      const st = document.getElementById('status'); st.textContent = '실시간 모니터링 가동 중'; st.className = 'ok';
+      const s = document.getElementById('summary'); s.replaceChildren();
+      s.append(card('총 처리 건수', data.stats.total));
+      Object.entries(data.counts).forEach(([k, v]) => s.append(card(k + ' 탐지', v)));
+      s.append(card('평균 추론 지연', data.stats.avg_latency_ms === null ? '-' : data.stats.avg_latency_ms + ' ms'));
+      s.append(card('시연 정답 일치율', data.stats.accuracy_pct === null ? '-' : data.stats.accuracy_pct + ' %'));
+      drawChart(data.risk_history);
+      const tbody = document.getElementById('logs'); tbody.replaceChildren();
+      document.getElementById('empty').style.display = data.logs.length ? 'none' : 'block';
+      data.logs.forEach(l => {
+        const tr = el('tr');
+        [l.timestamp, l.src_ip, l.dst_ip + ':' + l.dst_port].forEach(t => tr.append(el('td', t)));
+        const type = el('td'); type.append(el('b', l.attack_type)); tr.append(type);
+        tr.append(el('td', l.confidence + '%'), el('td', l.risk_score + ' / 100'), el('td', l.severity, l.severity),
+                  el('td', l.latency_ms + ' ms'),
+                  el('td', l.correct === null ? '-' : (l.correct ? 'O 일치' : 'X 불일치 (정답 ' + l.true_label + ')')));
+        tr.append(el('td', l.top_features.map(f => `${f.feature} (z=${f.z})`).join(', ') || '-', 'why'));
+        tbody.append(tr);
+      });
+    } catch (e) {
+      const st = document.getElementById('status'); st.textContent = '서버 연결 끊김'; st.className = 'bad';
+    }
+  }
+
+  fetch('/api/model-info').then(r => r.json()).then(m => {
+    document.getElementById('modelinfo').textContent =
+      `피처 ${m.n_features}개 · 클래스 ${m.classes.join(' / ')} · 평가 분할 ${m.split} · 오토인코더 기준값 ${m.ae_threshold.toPrecision(3)}`;
+  }).catch(() => {});
+  setInterval(refresh, 1000); refresh();
+</script>
+</body>
+</html>
