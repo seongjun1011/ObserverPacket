@@ -3,114 +3,600 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>실시간 네트워크 트래픽 이상 탐지 대시보드</title>
+<title>ObserverPacket 관제</title>
 <style>
-  :root { --bg:#0f172a; --card:#1e293b; --line:#334155; --muted:#94a3b8; --text:#f8fafc;
-          --safe:#4ade80; --warn:#facc15; --crit:#f87171; --accent:#60a5fa; }
+  /* ------------------------------------------------------------------
+     색 토큰. 공격 유형(식별)과 위험 등급(상태)은 서로 다른 색 체계를 쓴다.
+     공격 유형 4색은 색약 시뮬레이션까지 검증한 순서 그대로 고정 (DDoS→PortScan→FTP→SSH).
+     ------------------------------------------------------------------ */
+  :root {
+    color-scheme: dark;
+    --page: #0d0d0d;
+    --surface: #1a1a19;
+    --surface-2: #222220;
+    --border: rgba(255,255,255,0.08);
+    --ink-1: #f0efec;
+    --ink-2: #c3c2b7;
+    --muted: #898781;
+    --grid: #2c2c2a;
+    --axis: #383835;
+
+    --c-benign: #6f6e69;
+    --c-ddos: #3987e5;
+    --c-portscan: #d95926;
+    --c-ftp: #199e70;
+    --c-ssh: #c98500;
+    --accent: #9085e9;
+
+    --s-good: #0ca30c;
+    --s-warn: #fab219;
+    --s-crit: #d03b3b;
+
+    --shadow: 0 1px 0 rgba(255,255,255,0.03) inset, 0 8px 24px rgba(0,0,0,0.25);
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --page: #f4f4f1;
+    --surface: #fcfcfb;
+    --surface-2: #f3f2ee;
+    --border: rgba(11,11,11,0.10);
+    --ink-1: #0b0b0b;
+    --ink-2: #52514e;
+    --muted: #898781;
+    --grid: #e1e0d9;
+    --axis: #c3c2b7;
+
+    --c-benign: #b5b3ab;
+    --c-ddos: #2a78d6;
+    --c-portscan: #eb6834;
+    --c-ftp: #1baf7a;
+    --c-ssh: #eda100;
+    --accent: #6250d6;
+
+    --shadow: 0 1px 2px rgba(11,11,11,0.04), 0 6px 20px rgba(11,11,11,0.05);
+  }
+
   * { box-sizing: border-box; }
-  body { font-family: 'Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',sans-serif; background:var(--bg); color:var(--text); margin:0; padding:24px; }
-  .header { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; border-bottom:1px solid var(--line); padding-bottom:16px; }
-  h1 { font-size:20px; margin:0; }
-  .sub { color:var(--muted); font-size:12px; margin-top:4px; }
-  #status { font-size:13px; padding:4px 10px; border-radius:999px; border:1px solid var(--line); }
-  #status.ok { color:var(--safe); } #status.bad { color:var(--crit); }
-  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-top:18px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
-  .card h3 { margin:0 0 6px; font-size:12px; font-weight:600; color:var(--muted); }
-  .card .val { font-size:26px; font-weight:800; font-variant-numeric:tabular-nums; }
-  .panel { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-top:16px; }
-  .panel h2 { margin:0 0 10px; font-size:14px; color:var(--muted); font-weight:600; }
-  svg { width:100%; height:150px; display:block; }
-  table { width:100%; border-collapse:collapse; font-size:13px; }
-  th,td { padding:9px 10px; text-align:left; border-bottom:1px solid var(--line); white-space:nowrap; }
-  th { color:var(--muted); font-weight:600; background:#0b1220; position:sticky; top:0; }
-  .tablewrap { overflow-x:auto; border-radius:10px; }
-  .SAFE { color:var(--safe); font-weight:700; } .WARNING { color:var(--warn); font-weight:700; } .CRITICAL { color:var(--crit); font-weight:700; }
-  .why { color:var(--muted); font-size:12px; white-space:normal; min-width:220px; }
-  .empty { color:var(--muted); padding:20px; text-align:center; }
+  html, body { margin: 0; }
+  body {
+    background: var(--page);
+    color: var(--ink-1);
+    font-family: "Pretendard", "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1480px; margin: 0 auto; padding: 20px 24px 40px; }
+
+  /* ---------- 상단 바 ---------- */
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-bottom: 18px; }
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .logo { width: 38px; height: 38px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); display: grid; place-items: center; flex: none; }
+  .brand h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+  .brand .tagline { color: var(--muted); font-size: 12.5px; }
+  .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .live { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); font-size: 12.5px; color: var(--ink-2); }
+  .live .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--s-good); box-shadow: 0 0 0 0 rgba(12,163,12,0.55); animation: pulse 1.8s infinite; }
+  .live.paused .dot { background: var(--s-warn); animation: none; }
+  .live.down .dot { background: var(--s-crit); animation: none; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(12,163,12,0.55); } 70% { box-shadow: 0 0 0 7px rgba(12,163,12,0); } 100% { box-shadow: 0 0 0 0 rgba(12,163,12,0); } }
+  .btn { height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--ink-1); font: inherit; font-size: 12.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  .btn:hover { background: var(--surface-2); }
+  .btn:focus-visible, .seg button:focus-visible { outline: 2px solid var(--c-ddos); outline-offset: 2px; }
+
+  .modelbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); color: var(--ink-2); font-size: 12px; white-space: nowrap; }
+  .chip b { color: var(--ink-1); font-weight: 600; }
+
+  /* ---------- 카드 공통 ---------- */
+  .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; box-shadow: var(--shadow); min-width: 0; }
+  .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .card-head h2 { margin: 0; font-size: 14px; font-weight: 650; letter-spacing: -0.005em; }
+  .card-head .desc { color: var(--muted); font-size: 12px; }
+  .span-12 { grid-column: span 12; } .span-8 { grid-column: span 8; } .span-4 { grid-column: span 4; }
+
+  /* ---------- 핵심 지표 ---------- */
+  .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+  .kpi { padding: 16px 18px 15px; }
+  .kpi .label { color: var(--ink-2); font-size: 12.5px; display: flex; align-items: center; gap: 6px; }
+  .kpi .value { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; margin-top: 6px; line-height: 1.1; }
+  .kpi .value small { font-size: 15px; font-weight: 600; color: var(--ink-2); margin-left: 3px; letter-spacing: 0; }
+  .kpi .foot { margin-top: 8px; font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; min-height: 18px; }
+  .kpi .foot .st { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-2); }
+
+  /* ---------- 차트 ---------- */
+  .chart { position: relative; width: 100%; }
+  .chart svg { display: block; width: 100%; overflow: visible; }
+  .chart text { font-family: inherit; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; font-size: 12px; color: var(--ink-2); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .key-line { width: 14px; height: 2px; border-radius: 2px; display: inline-block; }
+  .key-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .key-band { width: 12px; height: 10px; border-radius: 2px; display: inline-block; }
+
+  /* 분포 막대 */
+  .rows { display: flex; flex-direction: column; gap: 14px; }
+  .row-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 13px; }
+  .row-name { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+  .row-name .en { color: var(--muted); font-size: 11.5px; }
+  .row-val { color: var(--ink-1); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .row-val span { color: var(--muted); margin-left: 6px; }
+  .track { height: 8px; border-radius: 4px; background: var(--surface-2); margin-top: 7px; overflow: hidden; }
+  .fill { height: 100%; border-radius: 4px; transition: width .4s ease; min-width: 0; }
+  .rows .row { cursor: default; }
+  .rows .row:hover .fill { filter: brightness(1.15); }
+
+  /* 위험 등급 분할 막대 */
+  .segbar { display: flex; gap: 2px; height: 30px; border-radius: 6px; overflow: hidden; background: var(--surface-2); }
+  .segbar div { height: 100%; transition: flex-grow .4s ease; min-width: 0; }
+  .sev-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+  .sev-item { background: var(--surface-2); border-radius: 10px; padding: 10px 12px; }
+  .sev-item .t { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink-2); }
+  .sev-item .n { font-size: 20px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .sev-item .p { font-size: 12px; color: var(--muted); }
+  .note { margin-top: 12px; font-size: 12px; color: var(--muted); }
+  .subhead { margin: 18px 0 8px; font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+  .alerts { display: flex; flex-direction: column; }
+  .alert { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--border); font-size: 12.5px; }
+  .alert .who { display: flex; flex-direction: column; min-width: 0; }
+  .alert .who b { font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+  .alert .who span { color: var(--muted); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .alert .sc { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+  .stat { background: var(--surface-2); border-radius: 8px; padding: 8px 10px; }
+  .stat .k { font-size: 11.5px; color: var(--muted); }
+  .stat .v { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .stat .v small { font-size: 11.5px; font-weight: 500; color: var(--ink-2); margin-left: 2px; }
+
+  /* ---------- 로그 표 ---------- */
+  .seg { display: inline-flex; background: var(--surface-2); border-radius: 8px; padding: 3px; gap: 2px; }
+  .seg button { border: 0; background: transparent; color: var(--ink-2); font: inherit; font-size: 12.5px; padding: 5px 12px; border-radius: 6px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink-1); box-shadow: 0 1px 2px rgba(0,0,0,0.25); font-weight: 600; }
+  .tablewrap { max-height: 460px; overflow: auto; border-radius: 8px; border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead th { position: sticky; top: 0; z-index: 1; background: var(--surface-2); color: var(--ink-2); font-weight: 600; font-size: 12px; text-align: left; padding: 10px 12px; white-space: nowrap; border-bottom: 1px solid var(--border); }
+  tbody td { padding: 10px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr:hover td { background: var(--surface-2); }
+  tbody tr.fresh td { animation: fresh 1.6s ease-out; }
+  @keyframes fresh { from { background: color-mix(in srgb, var(--c-ddos) 16%, transparent); } to { background: transparent; } }
+  td.num { font-variant-numeric: tabular-nums; text-align: right; }
+  th.num { text-align: right; }
+  .mono { font-family: "Cascadia Mono", Consolas, "D2Coding", monospace; font-size: 12.5px; color: var(--ink-2); }
+  .type { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+  .badge { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px 0 7px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--ink-1); }
+  .riskcell { display: inline-flex; align-items: center; gap: 8px; }
+  .minibar { width: 64px; height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+  .minibar i { display: block; height: 100%; border-radius: 3px; }
+  .ok { color: var(--ink-2); display: inline-flex; align-items: center; gap: 5px; }
+  .ng { color: var(--ink-1); display: inline-flex; align-items: center; gap: 5px; font-weight: 600; }
+  .feats { display: flex; gap: 6px; flex-wrap: nowrap; }
+  .feat { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 6px; background: var(--surface-2); color: var(--ink-2); font-size: 11.5px; }
+  .feat b { color: var(--ink-1); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .empty { color: var(--muted); padding: 28px 12px; text-align: center; font-size: 13px; }
+
+  /* ---------- 툴팁 ---------- */
+  #tip { position: fixed; z-index: 50; pointer-events: none; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; font-size: 12px; color: var(--ink-2); box-shadow: 0 10px 30px rgba(0,0,0,0.35); opacity: 0; transition: opacity .1s; max-width: 280px; }
+  #tip.on { opacity: 1; }
+  #tip .v { font-size: 16px; font-weight: 700; color: var(--ink-1); }
+  #tip .r { display: flex; align-items: center; gap: 6px; margin-top: 3px; }
+
+  .stale { opacity: .55; transition: opacity .3s; }
+
+  @media (max-width: 1180px) {
+    .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .span-8, .span-4 { grid-column: span 12; }
+  }
+  @media (max-width: 640px) {
+    .wrap { padding: 14px 16px 32px; }
+    .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kpi .value { font-size: 24px; }
+    .sev-list { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
-  <div class="header">
-    <div>
-      <h1>AI 기반 실시간 네트워크 침입 탐지(IDS) 관제 대시보드</h1>
-      <div class="sub" id="modelinfo">모델 정보를 불러오는 중…</div>
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="9" stroke="var(--ink-2)" stroke-width="1.6"/>
+          <circle cx="12" cy="12" r="4.5" stroke="var(--ink-2)" stroke-width="1.6"/>
+          <path d="M12 12 L19 6" stroke="var(--c-ddos)" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="12" cy="12" r="1.6" fill="var(--ink-1)"/>
+        </svg>
+      </div>
+      <div>
+        <h1>ObserverPacket</h1>
+        <div class="tagline">AI 기반 실시간 네트워크 침입 탐지 관제</div>
+      </div>
     </div>
-    <span id="status" class="bad">연결 중…</span>
-  </div>
-
-  <div class="grid" id="summary"></div>
-
-  <div class="panel">
-    <h2>위험도 점수 추이 (최근 60건) · 점선: 주의 40 / 위험 75</h2>
-    <svg id="chart" viewBox="0 0 600 150" preserveAspectRatio="none"></svg>
-  </div>
-
-  <div class="panel">
-    <h2>최근 탐지 로그</h2>
-    <div class="tablewrap">
-      <table>
-        <thead><tr><th>시각</th><th>출발지 IP</th><th>목적지 IP:Port</th><th>탐지 유형</th><th>신뢰도</th>
-          <th>위험도</th><th>등급</th><th>지연</th><th>정답 대조</th><th>탐지 근거 후보 (중요도 x 평소와의 차이)</th></tr></thead>
-        <tbody id="logs"></tbody>
-      </table>
+    <div class="actions">
+      <span class="live down" id="live"><span class="dot"></span><span id="liveText">연결 중…</span></span>
+      <button class="btn" id="pauseBtn" type="button" aria-pressed="false">일시정지</button>
+      <button class="btn" id="themeBtn" type="button">라이트 모드</button>
     </div>
-    <div class="empty" id="empty">아직 수신된 트래픽이 없습니다. python simulator.py 를 실행하세요.</div>
+  </header>
+
+  <div class="modelbar" id="modelbar"></div>
+
+  <section class="kpis" id="kpis" aria-label="핵심 지표"></section>
+
+  <div class="grid">
+    <section class="card span-8">
+      <div class="card-head"><h2>위험도 추이</h2><span class="desc">최근 60건 · 0~100점</span></div>
+      <div class="chart" id="riskChart" role="img" aria-label="최근 60건의 위험도 점수 추이"></div>
+      <div class="legend">
+        <span><i class="key-line" style="background:var(--ink-2)"></i>위험도 점수</span>
+        <span><i class="key-dot" style="background:var(--s-warn)"></i>주의 (40점 이상)</span>
+        <span><i class="key-dot" style="background:var(--s-crit)"></i>위험 (75점 이상)</span>
+      </div>
+    </section>
+
+    <section class="card span-4">
+      <div class="card-head"><h2>탐지 유형 분포</h2><span class="desc" id="distDesc">누적</span></div>
+      <div class="rows" id="dist"></div>
+    </section>
+
+    <section class="card span-4">
+      <div class="card-head"><h2>위험 등급 비율</h2><span class="desc">누적</span></div>
+      <div class="segbar" id="segbar" role="img" aria-label="위험 등급 비율"></div>
+      <div class="sev-list" id="sevList"></div>
+      <div class="subhead">최근 위험 경보</div>
+      <div class="alerts" id="alerts"></div>
+    </section>
+
+    <section class="card span-4">
+      <div class="card-head"><h2>추론 지연</h2><span class="desc">최근 50건 · 서버 내부</span></div>
+      <div class="stats" id="latStats"></div>
+      <div class="chart" id="latChart" role="img" aria-label="최근 50건 추론 지연 추이"></div>
+      <div class="legend">
+        <span><i class="key-line" style="background:var(--accent)"></i>건별 지연(ms)</span>
+        <span><i class="key-line" style="background:var(--muted)"></i>목표 10ms</span>
+      </div>
+    </section>
+
+    <section class="card span-4">
+      <div class="card-head"><h2>공격 탐지 근거</h2><span class="desc">최근 공격 판정에 자주 등장한 피처</span></div>
+      <div class="rows" id="feats"></div>
+      <div class="note">근거 = RF 전역 중요도 × 평소와의 차이(|z|). 개별 기여도(SHAP)가 아닌 간이 지표입니다.</div>
+    </section>
+
+    <section class="card span-12">
+      <div class="card-head">
+        <h2>탐지 로그</h2>
+        <div class="seg" role="group" aria-label="로그 필터">
+          <button type="button" data-f="all" aria-pressed="true">전체</button>
+          <button type="button" data-f="attack" aria-pressed="false">공격만</button>
+          <button type="button" data-f="alert" aria-pressed="false">주의·위험만</button>
+        </div>
+      </div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr>
+            <th>시각</th><th>출발지 → 목적지</th><th>탐지 유형</th><th class="num">신뢰도</th><th>위험도</th>
+            <th>등급</th><th class="num">지연</th><th>정답 대조</th><th>탐지 근거 상위 3</th>
+          </tr></thead>
+          <tbody id="logs"></tbody>
+        </table>
+        <div class="empty" id="empty">아직 수신된 트래픽이 없습니다. <span class="mono">python simulator.py</span> 를 실행하세요.</div>
+      </div>
+    </section>
   </div>
+</div>
+<div id="tip" role="tooltip"></div>
 
 <script>
-  // 서버에서 받은 문자열은 모두 textContent 로만 넣는다 (innerHTML 사용 금지: 외부 입력이 스크립트로 실행되는 XSS 방지)
-  const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
-  const NS = 'http://www.w3.org/2000/svg';
+/* 서버에서 받은 문자열은 모두 textContent 로만 넣는다 (innerHTML 금지: 외부 입력이 스크립트로 실행되는 XSS 방지) */
+const $ = s => document.querySelector(s);
+const NS = 'http://www.w3.org/2000/svg';
+function el(tag, text, cls) { const e = document.createElement(tag); if (text !== undefined && text !== null) e.textContent = text; if (cls) e.className = cls; return e; }
+function sv(tag, attrs, style) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (style) Object.assign(e.style, style); return e; }
+const fmt = n => Number(n).toLocaleString('ko-KR');
 
-  function card(title, value) { const c = el('div', undefined, 'card'); c.append(el('h3', title), el('div', String(value), 'val')); return c; }
+const CLASSES = ['BENIGN', 'DDoS', 'PortScan', 'FTP-Patator', 'SSH-Patator'];
+const CLS = {
+  'BENIGN':      { ko: '정상',            color: 'var(--c-benign)' },
+  'DDoS':        { ko: 'DDoS',            color: 'var(--c-ddos)' },
+  'PortScan':    { ko: '포트 스캔',        color: 'var(--c-portscan)' },
+  'FTP-Patator': { ko: 'FTP 무차별 대입',  color: 'var(--c-ftp)' },
+  'SSH-Patator': { ko: 'SSH 무차별 대입',  color: 'var(--c-ssh)' },
+};
+const clsInfo = c => CLS[c] || { ko: c, color: 'var(--muted)' };
+const SEV = {
+  SAFE:     { ko: '안전', color: 'var(--s-good)', icon: 'check' },
+  WARNING:  { ko: '주의', color: 'var(--s-warn)', icon: 'alert' },
+  CRITICAL: { ko: '위험', color: 'var(--s-crit)', icon: 'x' },
+};
+const sevOf = v => v >= 75 ? 'CRITICAL' : (v >= 40 ? 'WARNING' : 'SAFE');
 
-  function drawChart(values) {
-    const svg = document.getElementById('chart'); svg.replaceChildren();
-    const W = 600, H = 150, pad = 6, y = v => H - pad - (v / 100) * (H - 2 * pad);
-    [[40, '#facc15'], [75, '#f87171']].forEach(([v, color]) => {
-      const l = document.createElementNS(NS, 'line');
-      l.setAttribute('x1', 0); l.setAttribute('x2', W); l.setAttribute('y1', y(v)); l.setAttribute('y2', y(v));
-      l.setAttribute('stroke', color); l.setAttribute('stroke-dasharray', '4 4'); l.setAttribute('stroke-width', 1); svg.append(l);
-    });
-    if (values.length < 2) return;
-    const step = W / 59, pts = values.map((v, i) => `${(60 - values.length + i) * step},${y(v)}`).join(' ');
-    const p = document.createElementNS(NS, 'polyline');
-    p.setAttribute('points', pts); p.setAttribute('fill', 'none'); p.setAttribute('stroke', '#60a5fa'); p.setAttribute('stroke-width', 2); svg.append(p);
+/* 상태 아이콘: 색만으로 등급을 구분하지 않도록 모양도 다르게 (원+체크 / 삼각형+! / 팔각형+X) */
+function icon(name, color, size = 14) {
+  const s = sv('svg', { width: size, height: size, viewBox: '0 0 16 16', 'aria-hidden': 'true' });
+  const P = (d, st) => s.append(sv('path', { d }, st));
+  if (name === 'check') { s.append(sv('circle', { cx: 8, cy: 8, r: 7 }, { fill: color })); P('M4.8 8.3 L7 10.4 L11.2 5.9', { fill: 'none', stroke: '#fff', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' }); }
+  if (name === 'alert') { P('M8 1.2 L15 14 L1 14 Z', { fill: color, strokeLinejoin: 'round' }); P('M8 5.6 V9.4 M8 11.6 V11.7', { stroke: '#0b0b0b', strokeWidth: 1.8, strokeLinecap: 'round' }); }
+  if (name === 'x') { P('M5.1 1 H10.9 L15 5.1 V10.9 L10.9 15 H5.1 L1 10.9 V5.1 Z', { fill: color }); P('M5.6 5.6 L10.4 10.4 M10.4 5.6 L5.6 10.4', { stroke: '#fff', strokeWidth: 1.8, strokeLinecap: 'round' }); }
+  if (name === 'miss') { s.append(sv('circle', { cx: 8, cy: 8, r: 6.5 }, { fill: 'none', stroke: color, strokeWidth: 1.6 })); P('M5.6 5.6 L10.4 10.4 M10.4 5.6 L5.6 10.4', { stroke: color, strokeWidth: 1.6, strokeLinecap: 'round' }); }
+  if (name === 'hit') { s.append(sv('circle', { cx: 8, cy: 8, r: 6.5 }, { fill: 'none', stroke: color, strokeWidth: 1.6 })); P('M5 8.2 L7.1 10.2 L11 6', { fill: 'none', stroke: color, strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round' }); }
+  return s;
+}
+const dot = color => { const d = el('i', null, 'key-dot'); d.style.background = color; return d; };
+
+/* ---------- 툴팁 ---------- */
+const tip = $('#tip');
+function showTip(evt, value, lines) {
+  tip.replaceChildren(el('div', value, 'v'));
+  lines.forEach(([color, text]) => { const r = el('div', null, 'r'); if (color) { const k = el('i', null, 'key-line'); k.style.background = color; r.append(k); } r.append(el('span', text)); tip.append(r); });
+  const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = evt.clientX + pad, y = evt.clientY + pad;
+  if (x + w > window.innerWidth - 8) x = evt.clientX - w - pad;
+  if (y + h > window.innerHeight - 8) y = evt.clientY - h - pad;
+  tip.style.left = x + 'px'; tip.style.top = y + 'px'; tip.classList.add('on');
+}
+const hideTip = () => tip.classList.remove('on');
+
+/* ---------- 상태 ---------- */
+let last = null, prevTotal = null, paused = false, filter = 'all';
+const rateHist = [];
+
+/* ---------- 핵심 지표 ---------- */
+function kpi(label, value, unit, foot) {
+  const c = el('div', null, 'card kpi');
+  const l = el('div', null, 'label'); l.append(...(Array.isArray(label) ? label : [label]));
+  const v = el('div', value, 'value'); if (unit) v.append(el('small', unit));
+  const f = el('div', null, 'foot'); f.append(...foot);
+  c.append(l, v, f); return c;
+}
+function renderKpis(d) {
+  const s = d.stats, total = s.total;
+  const attacks = Object.entries(d.counts).filter(([k]) => k !== 'BENIGN').reduce((a, [, v]) => a + v, 0);
+  const sevc = d.severity_counts || {};
+  const now = Date.now(); rateHist.push([now, total]); while (rateHist.length && now - rateHist[0][0] > 10000) rateHist.shift();
+  const rate = rateHist.length > 1 ? (total - rateHist[0][1]) / ((now - rateHist[0][0]) / 1000) : 0;
+  const up = d.uptime_s ?? 0, upTxt = `${Math.floor(up / 3600)}시간 ${Math.floor(up % 3600 / 60)}분`;
+  const lat = s.avg_latency_ms;
+  const latFoot = lat === null ? [el('span', '목표 10ms')]
+    : (lat <= 10 ? [el('span', null, 'st'), el('span', '목표 10ms 이내')] : [el('span', null, 'st'), el('span', '목표 10ms 초과')]);
+  if (lat !== null) latFoot[0].append(icon(lat <= 10 ? 'check' : 'alert', lat <= 10 ? 'var(--s-good)' : 'var(--s-warn)', 13));
+  const k = $('#kpis');
+  k.replaceChildren(
+    kpi('처리한 플로우', fmt(total), '건', [el('span', `초당 ${rate.toFixed(1)}건 · 가동 ${upTxt}`)]),
+    kpi('공격 판정', fmt(attacks), '건', [el('span', total ? `전체의 ${(attacks / total * 100).toFixed(1)}%` : '-')]),
+    kpi([icon('x', 'var(--s-crit)', 13), '위험 경보'], fmt(sevc.CRITICAL || 0), '건',
+        [el('span', null, 'st'), el('span', `주의 ${fmt(sevc.WARNING || 0)}건`)]),
+    kpi('평균 추론 지연', lat === null ? '-' : lat.toFixed(2), lat === null ? '' : 'ms', latFoot),
+    kpi('시연 정답 일치율', s.accuracy_pct === null ? '-' : s.accuracy_pct.toFixed(1), s.accuracy_pct === null ? '' : '%',
+        [el('span', `정답 라벨 ${fmt(s.labeled)}건과 대조`)]),
+  );
+  k.children[2].querySelector('.foot .st').append(icon('alert', 'var(--s-warn)', 13));
+}
+
+/* ---------- 선 그래프 공통 ---------- */
+function lineChart(host, values, opt) {
+  const W = Math.max(280, host.clientWidth), H = opt.height;
+  const pl = 34, pr = opt.padRight ?? 12, pt = 10, pb = 22;
+  const iw = W - pl - pr, ih = H - pt - pb, slots = opt.slots;
+  const off = slots - values.length;
+  const x = i => pl + ((off + i) / (slots - 1)) * iw;
+  const y = v => pt + (1 - Math.min(v, opt.max) / opt.max) * ih;
+  const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, height: H });
+
+  (opt.bands || []).forEach(b => svg.append(sv('rect', { x: pl, y: y(b.to), width: iw, height: y(b.from) - y(b.to) }, { fill: b.color, opacity: b.opacity })));
+  opt.ticks.forEach(t => {
+    svg.append(sv('line', { x1: pl, x2: pl + iw, y1: y(t), y2: y(t) }, { stroke: t === 0 ? 'var(--axis)' : 'var(--grid)', strokeWidth: 1 }));
+    const tx = sv('text', { x: pl - 8, y: y(t) + 4, 'text-anchor': 'end' }, { fill: 'var(--muted)', fontSize: '11px' }); tx.textContent = t; svg.append(tx);
+  });
+  (opt.refs || []).forEach(r => {
+    svg.append(sv('line', { x1: pl, x2: pl + iw, y1: y(r.v), y2: y(r.v) }, { stroke: r.color, strokeWidth: 1.2, strokeDasharray: '4 4' }));
+    const tx = sv('text', { x: pl + iw + 8, y: y(r.v) + 4 }, { fill: 'var(--ink-2)', fontSize: '11px' }); tx.textContent = r.label; svg.append(tx);
+  });
+  const xl = (txt, xx, anchor) => { const t = sv('text', { x: xx, y: H - 4, 'text-anchor': anchor }, { fill: 'var(--muted)', fontSize: '11px' }); t.textContent = txt; svg.append(t); };
+  xl(opt.leftLabel, pl, 'start'); xl('지금', pl + iw, 'end');
+
+  if (values.length >= 2) {
+    const pts = values.map((v, i) => [x(i), y(v)]);
+    const line = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+    const gid = 'g' + Math.random().toString(36).slice(2, 8);
+    const defs = sv('defs'); const lg = sv('linearGradient', { id: gid, x1: 0, x2: 0, y1: 0, y2: 1 });
+    lg.append(sv('stop', { offset: '0%' }, { stopColor: opt.color, stopOpacity: 0.22 }), sv('stop', { offset: '100%' }, { stopColor: opt.color, stopOpacity: 0 }));
+    defs.append(lg); svg.append(defs);
+    svg.append(sv('path', { d: `${line} L${pts.at(-1)[0]} ${y(0)} L${pts[0][0]} ${y(0)} Z`, fill: `url(#${gid})` }));
+    svg.append(sv('path', { d: line }, { fill: 'none', stroke: opt.color, strokeWidth: 2, strokeLinejoin: 'round', strokeLinecap: 'round' }));
+    if (opt.dotColor) values.forEach((v, i) => { const c = opt.dotColor(v); if (c) svg.append(sv('circle', { cx: x(i), cy: y(v), r: 4 }, { fill: c, stroke: 'var(--surface)', strokeWidth: 2 })); });
+    const lx = pts.at(-1)[0], ly = pts.at(-1)[1];
+    svg.append(sv('circle', { cx: lx, cy: ly, r: 4.5 }, { fill: 'var(--ink-1)', stroke: 'var(--surface)', strokeWidth: 2 }));
   }
 
-  async function refresh() {
-    try {
-      const data = await (await fetch('/api/dashboard-data')).json();
-      const st = document.getElementById('status'); st.textContent = '실시간 모니터링 가동 중'; st.className = 'ok';
-      const s = document.getElementById('summary'); s.replaceChildren();
-      s.append(card('총 처리 건수', data.stats.total));
-      Object.entries(data.counts).forEach(([k, v]) => s.append(card(k + ' 탐지', v)));
-      s.append(card('평균 추론 지연', data.stats.avg_latency_ms === null ? '-' : data.stats.avg_latency_ms + ' ms'));
-      s.append(card('시연 정답 일치율', data.stats.accuracy_pct === null ? '-' : data.stats.accuracy_pct + ' %'));
-      drawChart(data.risk_history);
-      const tbody = document.getElementById('logs'); tbody.replaceChildren();
-      document.getElementById('empty').style.display = data.logs.length ? 'none' : 'block';
-      data.logs.forEach(l => {
-        const tr = el('tr');
-        [l.timestamp, l.src_ip, l.dst_ip + ':' + l.dst_port].forEach(t => tr.append(el('td', t)));
-        const type = el('td'); type.append(el('b', l.attack_type)); tr.append(type);
-        tr.append(el('td', l.confidence + '%'), el('td', l.risk_score + ' / 100'), el('td', l.severity, l.severity),
-                  el('td', l.latency_ms + ' ms'),
-                  el('td', l.correct === null ? '-' : (l.correct ? 'O 일치' : 'X 불일치 (정답 ' + l.true_label + ')')));
-        tr.append(el('td', l.top_features.map(f => `${f.feature} (z=${f.z})`).join(', ') || '-', 'why'));
-        tbody.append(tr);
-      });
-    } catch (e) {
-      const st = document.getElementById('status'); st.textContent = '서버 연결 끊김'; st.className = 'bad';
+  /* 호버: 세로 기준선이 가장 가까운 데이터 위치로 붙는다 */
+  const cross = sv('line', { y1: pt, y2: pt + ih }, { stroke: 'var(--ink-2)', strokeWidth: 1, opacity: 0 });
+  const hl = sv('circle', { r: 5 }, { fill: 'var(--surface)', stroke: 'var(--ink-1)', strokeWidth: 2, opacity: 0 });
+  const hit = sv('rect', { x: pl, y: 0, width: iw, height: H }, { fill: 'transparent', cursor: 'crosshair' });
+  svg.append(cross, hl, hit);
+  hit.addEventListener('pointermove', e => {
+    if (!values.length) return;
+    const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) * (W / r.width);
+    const i = Math.max(0, Math.min(values.length - 1, Math.round((px - pl) / iw * (slots - 1)) - off));
+    const cx = x(i), cy = y(values[i]);
+    cross.setAttribute('x1', cx); cross.setAttribute('x2', cx); cross.style.opacity = 0.5;
+    hl.setAttribute('cx', cx); hl.setAttribute('cy', cy); hl.style.opacity = 1;
+    const [val, lines] = opt.tip(i, values[i]); showTip(e, val, lines);
+  });
+  hit.addEventListener('pointerleave', () => { cross.style.opacity = 0; hl.style.opacity = 0; hideTip(); });
+  host.replaceChildren(svg);
+}
+
+function renderRisk(d) {
+  const vals = d.risk_history, logs = d.logs, n = vals.length;
+  lineChart($('#riskChart'), vals, {
+    height: 250, slots: 60, max: 100, ticks: [0, 25, 50, 75, 100], padRight: 48, color: 'var(--ink-2)', leftLabel: '60건 전',
+    bands: [{ from: 75, to: 100, color: 'var(--s-crit)', opacity: 0.08 }, { from: 40, to: 75, color: 'var(--s-warn)', opacity: 0.05 }],
+    refs: [{ v: 75, label: '위험', color: 'var(--s-crit)' }, { v: 40, label: '주의', color: 'var(--s-warn)' }],
+    dotColor: v => v >= 75 ? 'var(--s-crit)' : (v >= 40 ? 'var(--s-warn)' : null),
+    tip: (i, v) => {
+      const L = logs[n - 1 - i], sv_ = SEV[sevOf(v)], lines = [[sv_.color, `등급 ${sv_.ko}`]];
+      if (L) { lines.push([clsInfo(L.attack_type).color, `${clsInfo(L.attack_type).ko} · 신뢰도 ${L.confidence}%`]); lines.push([null, `${L.src_ip} → ${L.dst_ip}:${L.dst_port} · ${L.timestamp}`]); }
+      return [`위험도 ${v}`, lines];
+    },
+  });
+}
+
+function renderLatency(d) {
+  const logs = d.logs.slice().reverse(), vals = logs.map(l => l.latency_ms);
+  const sorted = vals.slice().sort((a, b) => a - b), q = p => sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))] : null;
+  /* 세로축은 p95 기준: 튀는 값 하나가 축을 키워 나머지를 바닥에 깔지 않도록 (넘는 값은 위쪽 끝에 붙고, 최대값은 위 통계에 표시) */
+  const mx = Math.max(20, (q(0.95) ?? 0) * 1.4), max = Math.ceil(mx / 5) * 5;
+  const step = max <= 25 ? 5 : (max <= 50 ? 10 : 20), ticks = []; for (let t = 0; t <= max; t += step) ticks.push(t);
+  const over = vals.length ? vals.filter(v => v > 10).length / vals.length * 100 : null;
+  const stat = (k, v, u) => { const s = el('div', null, 'stat'); const vv = el('div', v === null ? '-' : v, 'v'); if (v !== null && u) vv.append(el('small', u)); s.append(el('div', k, 'k'), vv); return s; };
+  $('#latStats').replaceChildren(stat('중앙값', q(0.5)?.toFixed(1) ?? null, 'ms'), stat('p95', q(0.95)?.toFixed(1) ?? null, 'ms'),
+    stat('최대', sorted.length ? sorted.at(-1).toFixed(1) : null, 'ms'), stat('목표 초과', over === null ? null : over.toFixed(0), '%'));
+  lineChart($('#latChart'), vals, {
+    height: 236, slots: 50, max, ticks, padRight: 44, color: 'var(--accent)', leftLabel: '50건 전',
+    refs: [{ v: 10, label: '목표', color: 'var(--muted)' }],
+    tip: (i, v) => [`${v} ms`, [[clsInfo(logs[i].attack_type).color, `${clsInfo(logs[i].attack_type).ko} · ${logs[i].timestamp}`]]],
+  });
+}
+
+/* ---------- 분포 막대 ---------- */
+function barRow(nameNodes, valText, subText, pct, color, tipFn) {
+  const row = el('div', null, 'row');
+  const top = el('div', null, 'row-top'); const nm = el('div', null, 'row-name'); nm.append(...nameNodes);
+  const v = el('div', valText, 'row-val'); if (subText) v.append(el('span', subText));
+  top.append(nm, v);
+  const tr = el('div', null, 'track'); const f = el('div', null, 'fill'); f.style.width = pct + '%'; f.style.background = color; tr.append(f);
+  row.append(top, tr);
+  if (tipFn) { row.addEventListener('pointermove', e => { const [a, b] = tipFn(); showTip(e, a, b); }); row.addEventListener('pointerleave', hideTip); }
+  return row;
+}
+function renderDist(d) {
+  const total = d.stats.total || 0;
+  $('#distDesc').textContent = `누적 ${fmt(total)}건`;
+  $('#dist').replaceChildren(...CLASSES.map(c => {
+    const n = d.counts[c] || 0, p = total ? n / total * 100 : 0, info = clsInfo(c);
+    const names = [dot(info.color), el('span', info.ko)]; if (info.ko !== c) names.push(el('span', c, 'en'));
+    return barRow(names, fmt(n), `${p.toFixed(1)}%`, p, info.color, () => [`${fmt(n)}건`, [[info.color, `${info.ko} · 전체의 ${p.toFixed(1)}%`]]]);
+  }));
+}
+
+function renderSeverity(d) {
+  const sc = d.severity_counts || { SAFE: 0, WARNING: 0, CRITICAL: 0 }, total = Object.values(sc).reduce((a, b) => a + b, 0);
+  const bar = $('#segbar'); bar.replaceChildren();
+  const list = $('#sevList'); list.replaceChildren();
+  ['SAFE', 'WARNING', 'CRITICAL'].forEach(k => {
+    const n = sc[k] || 0, p = total ? n / total * 100 : 0, s = SEV[k];
+    if (n) {
+      const seg = el('div'); seg.style.flexGrow = n; seg.style.flexBasis = '0'; seg.style.background = s.color;
+      seg.addEventListener('pointermove', e => showTip(e, `${fmt(n)}건`, [[s.color, `${s.ko} · ${p.toFixed(1)}%`]])); seg.addEventListener('pointerleave', hideTip);
+      bar.append(seg);
     }
-  }
+    const it = el('div', null, 'sev-item'); const t = el('div', null, 't'); t.append(icon(s.icon, s.color, 14), el('span', s.ko));
+    it.append(t, el('div', fmt(n), 'n'), el('div', `${p.toFixed(1)}%`, 'p')); list.append(it);
+  });
+  const crit = d.logs.filter(l => l.severity === 'CRITICAL').slice(0, 4), box = $('#alerts');
+  if (!crit.length) { box.replaceChildren(el('div', '최근 50건 안에 위험 경보가 없습니다.', 'note')); return; }
+  box.replaceChildren(...crit.map(l => {
+    const info = clsInfo(l.attack_type), a = el('div', null, 'alert');
+    const who = el('div', null, 'who'); const b = el('b'); b.append(dot(info.color), el('span', info.ko));
+    who.append(b, el('span', `${l.src_ip} → ${l.dst_ip}:${l.dst_port}`));
+    a.append(el('span', l.timestamp, 'mono'), who, el('span', String(l.risk_score), 'sc'));
+    return a;
+  }));
+}
 
-  fetch('/api/model-info').then(r => r.json()).then(m => {
-    document.getElementById('modelinfo').textContent =
-      `피처 ${m.n_features}개 · 클래스 ${m.classes.join(' / ')} · 평가 분할 ${m.split} · 오토인코더 기준값 ${m.ae_threshold.toPrecision(3)}`;
-  }).catch(() => {});
-  setInterval(refresh, 1000); refresh();
+function renderFeats(d) {
+  const cnt = new Map();
+  d.logs.forEach(l => l.top_features.forEach(f => cnt.set(f.feature, (cnt.get(f.feature) || 0) + 1)));
+  const top = [...cnt.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const host = $('#feats');
+  if (!top.length) { host.replaceChildren(el('div', '공격으로 판정된 플로우가 생기면 표시됩니다.', 'empty')); return; }
+  const mx = top[0][1], attacksInLogs = d.logs.filter(l => l.attack_type !== 'BENIGN').length;
+  host.replaceChildren(...top.map(([name, n]) =>
+    barRow([el('span', name)], `${n}회`, null, n / mx * 100, 'var(--accent)', () => [`${n}회`, [['var(--accent)', `${name} · 최근 공격 ${attacksInLogs}건 중`]]])));
+}
+
+/* ---------- 로그 표 ---------- */
+function renderLogs(d) {
+  const fresh = prevTotal === null ? 0 : Math.max(0, d.stats.total - prevTotal);
+  const rows = d.logs.map((l, i) => ({ l, fresh: i < fresh })).filter(({ l }) =>
+    filter === 'all' || (filter === 'attack' && l.attack_type !== 'BENIGN') || (filter === 'alert' && l.severity !== 'SAFE'));
+  const tb = $('#logs'); tb.replaceChildren();
+  const em = $('#empty'); em.style.display = rows.length ? 'none' : 'block';
+  if (d.logs.length) em.replaceChildren('조건에 맞는 최근 로그가 없습니다.');
+  else em.replaceChildren('아직 수신된 트래픽이 없습니다. ', el('span', 'python simulator.py', 'mono'), ' 를 실행하세요.');
+  rows.forEach(({ l, fresh: f }) => {
+    const tr = el('tr'); if (f) tr.className = 'fresh';
+    const info = clsInfo(l.attack_type), s = SEV[l.severity] || SEV.SAFE;
+    const type = el('span', null, 'type'); type.append(dot(info.color), el('span', info.ko));
+    const risk = el('span', null, 'riskcell'); const mb = el('span', null, 'minibar'); const mi = el('i'); mi.style.width = l.risk_score + '%'; mi.style.background = s.color; mb.append(mi);
+    risk.append(mb, el('span', String(l.risk_score)));
+    const badge = el('span', null, 'badge'); badge.style.background = `color-mix(in srgb, ${s.color} 16%, transparent)`; badge.append(icon(s.icon, s.color, 13), el('span', s.ko));
+    let judge;
+    if (l.correct === null) judge = el('span', '-', 'ok');
+    else if (l.correct) { judge = el('span', null, 'ok'); judge.append(icon('hit', 'var(--ink-2)', 13), el('span', '일치')); }
+    else { judge = el('span', null, 'ng'); judge.append(icon('miss', 'var(--s-crit)', 13), el('span', `불일치 · 정답 ${clsInfo(l.true_label).ko}`)); }
+    const feats = el('div', null, 'feats');
+    if (l.top_features.length) l.top_features.forEach(fe => { const c = el('span', null, 'feat'); c.append(el('span', fe.feature), el('b', `z ${fe.z}`)); feats.append(c); });
+    else feats.append(el('span', '-', 'mono'));
+    const cells = [el('span', l.timestamp, 'mono'), el('span', `${l.src_ip} → ${l.dst_ip}:${l.dst_port}`, 'mono'), type,
+                   el('span', `${l.confidence}%`), risk, badge, el('span', `${l.latency_ms} ms`), judge, feats];
+    cells.forEach((c, j) => { const td = el('td'); if (j === 3 || j === 6) td.className = 'num'; td.append(c); tr.append(td); });
+    tb.append(tr);
+  });
+}
+
+/* ---------- 갱신 루프 ---------- */
+function renderAll(d) { renderKpis(d); renderRisk(d); renderDist(d); renderSeverity(d); renderLatency(d); renderFeats(d); renderLogs(d); prevTotal = d.stats.total; }
+function setLive(state, text) { const lv = $('#live'); lv.className = 'live ' + state; $('#liveText').textContent = text; }
+
+async function refresh() {
+  if (paused) return;
+  try {
+    const r = await fetch('/api/dashboard-data', { cache: 'no-store' });
+    if (!r.ok) throw new Error(r.status);
+    last = await r.json();
+    document.querySelector('.grid').classList.remove('stale');
+    setLive('', '실시간 수신 중 · 1초 갱신');
+    renderAll(last);
+  } catch (e) {
+    document.querySelector('.grid').classList.add('stale');
+    setLive('down', '서버 연결 끊김 · 재시도 중');
+  }
+}
+
+fetch('/api/model-info').then(r => r.json()).then(m => {
+  const chip = (k, v) => { const c = el('span', null, 'chip'); c.append(el('span', k), el('b', v)); return c; };
+  $('#modelbar').replaceChildren(
+    chip('분류', 'Random Forest'), chip('이상 탐지', 'Autoencoder'), chip('피처', `${m.n_features}개`),
+    chip('평가 분할', m.split), chip('AE 기준값', m.ae_threshold.toPrecision(3)),
+    chip('학습', `${fmt(m.n_train)}행`), chip('학습 시각', m.trained_at || '-'));
+}).catch(() => {});
+
+$('#pauseBtn').addEventListener('click', e => {
+  paused = !paused; e.currentTarget.textContent = paused ? '다시 시작' : '일시정지'; e.currentTarget.setAttribute('aria-pressed', paused);
+  if (paused) setLive('paused', '일시정지됨'); else refresh();
+});
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+  filter = b.dataset.f; document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  if (last) renderLogs(last);
+}));
+
+function applyTheme(t) {
+  document.documentElement.setAttribute('data-theme', t);
+  $('#themeBtn').textContent = t === 'dark' ? '라이트 모드' : '다크 모드';
+  try { localStorage.setItem('op-theme', t); } catch (e) {}
+  if (last) renderAll(last);
+}
+let theme = 'dark'; try { theme = localStorage.getItem('op-theme') || 'dark'; } catch (e) {}
+const qTheme = new URLSearchParams(location.search).get('theme'); if (qTheme === 'light' || qTheme === 'dark') theme = qTheme;
+applyTheme(theme);
+$('#themeBtn').addEventListener('click', () => applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'));
+
+let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => last && renderAll(last), 120); });
+setInterval(refresh, 1000); refresh();
 </script>
 </body>
 </html>

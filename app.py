@@ -42,6 +42,8 @@ recent_logs = deque(maxlen=50)
 risk_history = deque(maxlen=60)
 attack_counts: Dict[str, int] = {c: 0 for c in classes}
 stats = {"total": 0, "latency_sum": 0.0, "labeled": 0, "correct": 0}
+severity_counts: Dict[str, int] = {"SAFE": 0, "WARNING": 0, "CRITICAL": 0}
+STARTED_AT = time.time()
 
 
 class PacketFlowRequest(BaseModel):
@@ -84,6 +86,7 @@ def predict_traffic(req: PacketFlowRequest):
         attack_counts[attack_type] = attack_counts.get(attack_type, 0) + 1
         recent_logs.appendleft(record)
         risk_history.append(risk_score)
+        severity_counts[severity] = severity_counts.get(severity, 0) + 1
         stats["total"] += 1
         stats["latency_sum"] += latency_ms
         if req.true_label is not None:
@@ -98,6 +101,8 @@ def dashboard_data():
         total = stats["total"]
         return {
             "counts": dict(attack_counts),
+            "severity_counts": dict(severity_counts),
+            "uptime_s": int(time.time() - STARTED_AT),
             "logs": list(recent_logs),
             "risk_history": list(risk_history),
             "stats": {
