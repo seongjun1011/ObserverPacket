@@ -174,3 +174,32 @@ def load_artifacts(models_dir):
         mlp.load_state_dict(mk["state_dict"])
         mlp.eval()
     return {"scaler": scaler, "rf": rf, "mlp": mlp, "ae": ae, "meta": meta, "ae_threshold": float(ckpt["threshold"])}
+
+
+# =====================================================================
+# 1건 추론용 빠른 Random Forest (서버 지연 단축)
+# =====================================================================
+class FastForest:
+    """학습된 sklearn RandomForestClassifier 의 트리 배열을 꺼내 '1행'을 직접 순회해 확률을 계산.
+    결과는 rf.predict_proba 와 같음 (load 시 검증). sklearn 은 1행이라도 트리마다 입력 검증·병렬 처리 준비를 반복해
+    50그루면 수 ms 가 드는데, 깊이 10 트리를 따라 내려가는 실제 계산은 트리당 비교 10번뿐이라 이 오버헤드를 없앤 것"""
+
+    def __init__(self, rf):
+        self.classes_ = rf.classes_
+        self.trees = []
+        for est in rf.estimators_:
+            t = est.tree_
+            v = t.value[:, 0, :].astype(np.float64)
+            v = v / np.maximum(v.sum(axis=1, keepdims=True), 1e-12)       # 잎의 클래스 비율 (sklearn predict_proba 와 동일)
+            self.trees.append((t.children_left.tolist(), t.children_right.tolist(), t.feature.tolist(),
+                               t.threshold.tolist(), v))
+
+    def predict_proba_one(self, x):
+        x = np.asarray(x, dtype=np.float32).ravel().tolist()               # sklearn 과 같은 float32 비교
+        acc = None
+        for left, right, feat, thr, val in self.trees:
+            n = 0
+            while left[n] != -1:
+                n = left[n] if x[feat[n]] <= thr[n] else right[n]
+            acc = val[n].copy() if acc is None else acc + val[n]
+        return acc / len(self.trees)

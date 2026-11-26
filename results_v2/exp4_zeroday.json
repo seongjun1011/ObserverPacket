@@ -1,0 +1,119 @@
+{
+  "제외: DoS": {
+    "n": 38751,
+    "supervised": 0.046192356326288354,
+    "supervised_fpr": 0.023975447003904422,
+    "predicted_as": {
+      "BENIGN": 36961,
+      "DDoS": 11,
+      "PortScan": 1770,
+      "Web Attack": 9
+    },
+    "AE": 0.5765786689375758,
+    "hybrid_AE": 0.622745219478207,
+    "hybrid_AE_fpr": 0.05219420923505771,
+    "kNN": 0.6343320172382648,
+    "hybrid_kNN": 0.6804985677788961,
+    "hybrid_kNN_fpr": 0.0671174095252642
+  },
+  "제외: DDoS": {
+    "n": 25603,
+    "supervised": 0.5695035737999453,
+    "supervised_fpr": 0.0004224222695292736,
+    "predicted_as": {
+      "BENIGN": 11022,
+      "DoS Hulk": 3030,
+      "PortScan": 11551
+    },
+    "AE": 0.11244776002812171,
+    "hybrid_AE": 0.5702066164121392,
+    "hybrid_AE_fpr": 0.05231115099328897,
+    "kNN": 0.5616919892200133,
+    "hybrid_kNN": 0.5700503847205406,
+    "hybrid_kNN_fpr": 0.052525941977795386
+  },
+  "제외: PortScan": {
+    "n": 18139,
+    "supervised": 0.004189867137107889,
+    "supervised_fpr": 0.02708514314625834,
+    "predicted_as": {
+      "BENIGN": 18063,
+      "DDoS": 36,
+      "DoS Hulk": 35,
+      "Web Attack": 5
+    },
+    "AE": 0.17250124042119191,
+    "hybrid_AE": 0.17663597772754838,
+    "hybrid_AE_fpr": 0.05281948965662081,
+    "kNN": 0.0030321406913280777,
+    "hybrid_kNN": 0.004300126798610728,
+    "hybrid_kNN_fpr": 0.06935362233062538
+  },
+  "제외: BruteForce": {
+    "n": 1831,
+    "supervised": 0.002730748225013654,
+    "supervised_fpr": 0.025975389726308553,
+    "predicted_as": {
+      "BENIGN": 1826,
+      "DoS Hulk": 5
+    },
+    "AE": 0.0,
+    "hybrid_AE": 0.002730748225013654,
+    "hybrid_AE_fpr": 0.052607085238608915,
+    "kNN": 0.0010922992900054614,
+    "hybrid_kNN": 0.0038230475150191155,
+    "hybrid_kNN_fpr": 0.06851116435806134
+  },
+  "제외: WebAttack": {
+    "n": 430,
+    "supervised": 0.04883720930232558,
+    "supervised_fpr": 0.02584651513560471,
+    "predicted_as": {
+      "BENIGN": 409,
+      "DoS GoldenEye": 1,
+      "DoS Hulk": 5,
+      "DoS slowloris": 5,
+      "FTP-Patator": 5,
+      "PortScan": 5
+    },
+    "AE": 0.0,
+    "hybrid_AE": 0.04883720930232558,
+    "hybrid_AE_fpr": 0.052549807642740545,
+    "kNN": 0.037209302325581395,
+    "hybrid_kNN": 0.08604651162790698,
+    "hybrid_kNN_fpr": 0.06840854199879717
+  },
+  "제외: Bot": {
+    "n": 390,
+    "supervised": 0.0,
+    "supervised_fpr": 0.026538619419014253,
+    "predicted_as": {
+      "BENIGN": 390
+    },
+    "AE": 0.0,
+    "hybrid_AE": 0.0,
+    "hybrid_AE_fpr": 0.05262379120407053,
+    "kNN": 0.0,
+    "hybrid_kNN": 0.0,
+    "hybrid_kNN_fpr": 0.06892642692810708
+  },
+  "원래 미학습: Heartbleed": {
+    "n": 11,
+    "supervised": 0.0,
+    "AE": 0.9090909090909091,
+    "hybrid_AE": 0.9090909090909091,
+    "kNN": 1.0,
+    "hybrid_kNN": 1.0
+  },
+  "원래 미학습: Infiltration": {
+    "n": 36,
+    "supervised": 0.0,
+    "AE": 0.4166666666666667,
+    "hybrid_AE": 0.4166666666666667,
+    "kNN": 0.6666666666666666,
+    "hybrid_kNN": 0.6666666666666666
+  },
+  "기준(모두 학습)": {
+    "supervised_fpr": 0.025822649470659553
+  }
+}

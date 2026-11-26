@@ -1,7 +1,7 @@
 """
 실시간 네트워크 트래픽 시뮬레이터
 
-train.py 가 따로 떼어 둔 '테스트 구간' 플로우(models_block/test_samples.csv, 기본값)를 골라 /api/predict 로 계속 전송합니다.
+train_v2.py 가 따로 떼어 둔 '테스트 구간' 플로우(models_v2/test_samples.csv, 기본값)를 골라 /api/predict 로 계속 전송합니다.
 (학습에 쓴 데이터로 시연하면 결과가 좋아 보이는 착시가 생기므로, 학습에 쓰지 않은 데이터만 사용)
 정답 라벨도 함께 보내 대시보드가 '시연 중 정확도'를 집계합니다.
 
@@ -19,7 +19,7 @@ import requests
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--url", default=os.environ.get("API_URL", "http://127.0.0.1:8000/api/predict"))
-parser.add_argument("--samples", default=os.environ.get("SAMPLES", "models_block/test_samples.csv"))
+parser.add_argument("--samples", default=os.environ.get("SAMPLES", "models_v2/test_samples.csv"))
 parser.add_argument("--rate", type=float, default=2.0, help="초당 전송 건수")
 parser.add_argument("--attack-ratio", type=float, default=0.4, help="공격 플로우 비율 (0~1)")
 parser.add_argument("--count", type=int, default=0, help="전송 건수 (0=무한)")
@@ -65,10 +65,10 @@ while args.count == 0 or sent < args.count:
         res.raise_for_status()
         r = res.json()
         sent += 1
-        correct += int(r["correct"])
-        mark = "O" if r["correct"] else "X"
+        correct += int(bool(r["correct"]))
+        mark = {True: "O", False: "X", None: "-"}[r["correct"]]
         print(f"[{sent:>5}] 정답 {row['Label']:<12s} 예측 {r['attack_type']:<12s} {mark}  "
-              f"위험도 {r['risk_score']:>5.1f} {r['severity']:<8s} 지연 {r['latency_ms']:.2f}ms  (누적 정확도 {correct / sent:.1%})")
+              f"{r.get('action', ''):<6s} 위험도 {r['risk_score']:>5.1f} {r['severity']:<8s} 지연 {r['latency_ms']:.2f}ms  (누적 정확도 {correct / sent:.1%})")
     except Exception as e:
         print("전송 실패:", e)
     time.sleep(1.0 / args.rate)

@@ -1,4 +1,4 @@
-# 사용 전: train.py --split block --models-dir models_block 로 학습 (models_block/ 폴더가 컨테이너의 /app/models 로 연결됨)
+# 사용 전: python train_v2.py 로 학습 (models_v2/ 폴더가 컨테이너의 /app/models 로 연결됨)
 services:
   api:
     build: .
@@ -7,7 +7,7 @@ services:
     environment:
       MODELS_DIR: /app/models
     volumes:
-      - ./models_block:/app/models:ro
+      - ./models_v2:/app/models:ro
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz')"]
       interval: 5s
@@ -21,7 +21,7 @@ services:
       API_URL: http://api:8000/api/predict
       SAMPLES: /app/models/test_samples.csv
     volumes:
-      - ./models_block:/app/models:ro
+      - ./models_v2:/app/models:ro
     depends_on:
       api:
         condition: service_healthy

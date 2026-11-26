@@ -7,7 +7,9 @@
 <style>
   /* ------------------------------------------------------------------
      색 토큰. 공격 유형(식별)과 위험 등급(상태)은 서로 다른 색 체계를 쓴다.
-     공격 유형 4색은 색약 시뮬레이션까지 검증한 순서 그대로 고정 (DDoS→PortScan→FTP→SSH).
+     공격 계열 6색은 색약 시뮬레이션까지 검증한 순서로 고정 (DDoS→PortScan→무차별 대입→DoS→웹→Bot).
+     같은 계열(DoS 4종, FTP/SSH)은 같은 색을 쓰고 이름으로 구분: 11개 클래스에 11색을 쓰면 서로 구분되지 않기 때문.
+     초록·빨강 계열은 상태색(안전/위험)과 겹치므로 계열색에서 뺐다.
      ------------------------------------------------------------------ */
   :root {
     color-scheme: dark;
@@ -24,9 +26,12 @@
     --c-benign: #6f6e69;
     --c-ddos: #3987e5;
     --c-portscan: #d95926;
-    --c-ftp: #199e70;
-    --c-ssh: #c98500;
-    --accent: #9085e9;
+    --c-brute: #199e70;
+    --c-dos: #c98500;
+    --c-web: #d55181;
+    --c-bot: #9085e9;
+    --c-unknown: #c3c2b7;
+    --accent: #c3c2b7;
 
     --s-good: #0ca30c;
     --s-warn: #fab219;
@@ -49,9 +54,12 @@
     --c-benign: #b5b3ab;
     --c-ddos: #2a78d6;
     --c-portscan: #eb6834;
-    --c-ftp: #1baf7a;
-    --c-ssh: #eda100;
-    --accent: #6250d6;
+    --c-brute: #1baf7a;
+    --c-dos: #eda100;
+    --c-web: #e87ba4;
+    --c-bot: #6250d6;
+    --c-unknown: #52514e;
+    --accent: #52514e;
 
     --shadow: 0 1px 2px rgba(11,11,11,0.04), 0 6px 20px rgba(11,11,11,0.05);
   }
@@ -103,10 +111,36 @@
   .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
   .card-head h2 { margin: 0; font-size: 14px; font-weight: 650; letter-spacing: -0.005em; }
   .card-head .desc { color: var(--muted); font-size: 12px; }
-  .span-12 { grid-column: span 12; } .span-8 { grid-column: span 8; } .span-4 { grid-column: span 4; }
+  .span-12 { grid-column: span 12; } .span-8 { grid-column: span 8; } .span-6 { grid-column: span 6; } .span-4 { grid-column: span 4; }
+
+  /* ---------- IPS · 미지 의심 ---------- */
+  .demo .grp { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .demo .grp-l { font-size: 11.5px; color: var(--muted); margin-right: 2px; }
+  .key-ring { width: 8px; height: 8px; border-radius: 50%; display: inline-block; border: 1.6px dashed var(--c-unknown); box-sizing: border-box; }
+  .switch { display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px 0 6px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); color: var(--ink-1); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+  .switch .knob { width: 30px; height: 18px; border-radius: 999px; background: var(--axis); position: relative; transition: background .2s; }
+  .switch .knob::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform .2s; }
+  .switch[aria-pressed="true"] .knob { background: var(--s-good); }
+  .switch[aria-pressed="true"] .knob::after { transform: translateX(12px); }
+  .switch:focus-visible { outline: 2px solid var(--c-ddos); outline-offset: 2px; }
+  .rule { font-size: 12.5px; color: var(--ink-2); background: var(--surface-2); border-radius: 8px; padding: 9px 12px; margin-bottom: 12px; line-height: 1.6; }
+  .rule b { color: var(--ink-1); }
+  .blist { display: flex; flex-direction: column; }
+  .bitem { display: grid; grid-template-columns: minmax(0, 1fr) 150px auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--border); font-size: 12.5px; }
+  .bitem .who b { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+  .bitem .who div { color: var(--muted); font-size: 11.5px; margin-top: 2px; }
+  .bitem .ttl { font-size: 11.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .bitem .ttl .track { margin-top: 5px; height: 6px; }
+  .btn.sm { height: 28px; padding: 0 10px; font-size: 12px; }
+  .btn.danger { color: var(--ink-1); border-color: color-mix(in srgb, var(--s-crit) 45%, transparent); }
+  .ritem { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--border); font-size: 12.5px; }
+  .ritem .who b { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+  .ritem .who div { color: var(--muted); font-size: 11.5px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ritem .btns { display: inline-flex; gap: 6px; }
+  .act { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px 0 7px; border-radius: 6px; font-size: 12px; font-weight: 600; color: var(--ink-1); border: 1px solid transparent; }
 
   /* ---------- 핵심 지표 ---------- */
-  .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+  .kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
   .kpi { padding: 16px 18px 15px; }
   .kpi .label { color: var(--ink-2); font-size: 12.5px; display: flex; align-items: center; gap: 6px; }
   .kpi .value { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; margin-top: 6px; line-height: 1.1; }
@@ -195,7 +229,11 @@
 
   @media (max-width: 1180px) {
     .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .span-8, .span-4 { grid-column: span 12; }
+    .span-8, .span-6, .span-4 { grid-column: span 12; }
+  }
+  @media (max-width: 640px) {
+    .bitem { grid-template-columns: minmax(0, 1fr) auto; }
+    .bitem .ttl { grid-column: 1 / -1; grid-row: 2; }
   }
   @media (max-width: 640px) {
     .wrap { padding: 14px 16px 32px; }
@@ -220,7 +258,7 @@
       </div>
       <div>
         <h1>ObserverPacket</h1>
-        <div class="tagline">AI 기반 실시간 네트워크 침입 탐지 관제</div>
+        <div class="tagline">AI 기반 실시간 네트워크 침입 탐지·차단 관제 (IDS + 시뮬레이션 IPS)</div>
       </div>
     </div>
     <div class="actions">
@@ -234,9 +272,10 @@
 
   <div class="demo" role="group" aria-label="시연용 공격 주입">
     <span class="lbl">공격 시나리오 주입</span>
-    <span id="atkBtns" style="display:contents"></span>
+    <span class="grp"><span class="grp-l">학습한 공격</span><span id="atkBtns" style="display:contents"></span></span>
+    <span class="grp"><span class="grp-l">학습에 없던 공격</span><span id="unkBtns" style="display:contents"></span></span>
     <span class="inj" id="inj"><span id="injText"></span><span class="track"><span class="fill" id="injFill" style="display:block"></span></span></span>
-    <span class="hint">테스트 구간의 실제 공격 플로우를 공격자 1명(203.0.113.66)이 보낸 것처럼 재생 · 실제 패킷은 보내지 않음</span>
+    <span class="hint">테스트 구간의 실제 공격 플로우를 공격자 1명(예약 대역 203.0.113.x, 주입마다 새 주소)이 보낸 것처럼 재생 · 실제 패킷은 보내지 않음</span>
   </div>
 
   <section class="kpis" id="kpis" aria-label="핵심 지표"></section>
@@ -255,6 +294,23 @@
     <section class="card span-4">
       <div class="card-head"><h2>탐지 유형 분포</h2><span class="desc" id="distDesc">누적</span></div>
       <div class="rows" id="dist"></div>
+    </section>
+
+    <section class="card span-6">
+      <div class="card-head">
+        <h2>IPS 차단 엔진 <span class="desc">(시뮬레이션)</span></h2>
+        <button class="switch" id="ipsSwitch" type="button" aria-pressed="true"><span class="knob"></span><span id="ipsSwitchText">IPS 켜짐</span></button>
+      </div>
+      <div class="rule" id="ipsRule"></div>
+      <div class="stats" id="ipsStats" style="grid-template-columns: repeat(3, 1fr)"></div>
+      <div class="blist" id="blist"></div>
+    </section>
+
+    <section class="card span-6">
+      <div class="card-head"><h2>미지 공격 의심 대기열</h2><span class="desc">분류기는 정상, 이상 탐지는 이상</span></div>
+      <div class="rule">학습한 공격과 닮지 않았지만 평소 정상과도 다른 트래픽입니다. 차단하지 않고 분석가가 확인하며, 판정 결과는 <b>재학습 데이터</b>로 저장됩니다.</div>
+      <div class="stats" id="revStats" style="grid-template-columns: repeat(3, 1fr)"></div>
+      <div class="blist" id="rlist"></div>
     </section>
 
     <section class="card span-4">
@@ -276,7 +332,7 @@
     </section>
 
     <section class="card span-4">
-      <div class="card-head"><h2>공격 탐지 근거</h2><span class="desc">최근 공격 판정에 자주 등장한 피처</span></div>
+      <div class="card-head"><h2>탐지 근거</h2><span class="desc">최근 경보·의심 판정에 자주 등장한 피처</span></div>
       <div class="rows" id="feats"></div>
       <div class="note">근거 = RF 전역 중요도 × 평소와의 차이(|z|). 개별 기여도(SHAP)가 아닌 간이 지표입니다.</div>
     </section>
@@ -287,13 +343,14 @@
         <div class="seg" role="group" aria-label="로그 필터">
           <button type="button" data-f="all" aria-pressed="true">전체</button>
           <button type="button" data-f="attack" aria-pressed="false">공격만</button>
-          <button type="button" data-f="alert" aria-pressed="false">주의·위험만</button>
+          <button type="button" data-f="block" aria-pressed="false">차단·버림</button>
+          <button type="button" data-f="review" aria-pressed="false">미지 의심</button>
         </div>
       </div>
       <div class="tablewrap">
         <table>
           <thead><tr>
-            <th>시각</th><th>출발지 → 목적지</th><th>탐지 유형</th><th class="num">신뢰도</th><th>위험도</th>
+            <th>시각</th><th>출발지 → 목적지</th><th>탐지 유형</th><th>조치</th><th class="num">신뢰도</th><th>위험도</th>
             <th>등급</th><th class="num">지연</th><th>정답 대조</th><th>탐지 근거 상위 3</th>
           </tr></thead>
           <tbody id="logs"></tbody>
@@ -313,15 +370,34 @@ function el(tag, text, cls) { const e = document.createElement(tag); if (text !=
 function sv(tag, attrs, style) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (style) Object.assign(e.style, style); return e; }
 const fmt = n => Number(n).toLocaleString('ko-KR');
 
-const CLASSES = ['BENIGN', 'DDoS', 'PortScan', 'FTP-Patator', 'SSH-Patator'];
+/* 표시 순서 = 계열 순서 (색도 계열 단위) */
+const CLASSES = ['BENIGN', 'UNKNOWN', 'DDoS', 'PortScan', 'FTP-Patator', 'SSH-Patator',
+                 'DoS Hulk', 'DoS GoldenEye', 'DoS slowloris', 'DoS Slowhttptest', 'Web Attack', 'Bot'];
 const CLS = {
-  'BENIGN':      { ko: '정상',            color: 'var(--c-benign)' },
-  'DDoS':        { ko: 'DDoS',            color: 'var(--c-ddos)' },
-  'PortScan':    { ko: '포트 스캔',        color: 'var(--c-portscan)' },
-  'FTP-Patator': { ko: 'FTP 무차별 대입',  color: 'var(--c-ftp)' },
-  'SSH-Patator': { ko: 'SSH 무차별 대입',  color: 'var(--c-ssh)' },
+  'BENIGN':           { ko: '정상',               color: 'var(--c-benign)' },
+  'UNKNOWN':          { ko: '미지 의심',           color: 'var(--c-unknown)', ring: true },
+  'DDoS':             { ko: 'DDoS',               color: 'var(--c-ddos)' },
+  'PortScan':         { ko: '포트 스캔',           color: 'var(--c-portscan)' },
+  'FTP-Patator':      { ko: 'FTP 무차별 대입',     color: 'var(--c-brute)' },
+  'SSH-Patator':      { ko: 'SSH 무차별 대입',     color: 'var(--c-brute)' },
+  'DoS Hulk':         { ko: 'DoS Hulk',           color: 'var(--c-dos)' },
+  'DoS GoldenEye':    { ko: 'DoS GoldenEye',      color: 'var(--c-dos)' },
+  'DoS slowloris':    { ko: 'DoS slowloris',      color: 'var(--c-dos)' },
+  'DoS Slowhttptest': { ko: 'DoS Slowhttptest',   color: 'var(--c-dos)' },
+  'Web Attack':       { ko: '웹 공격',             color: 'var(--c-web)' },
+  'Bot':              { ko: '봇넷',                color: 'var(--c-bot)' },
+  'Heartbleed':       { ko: 'Heartbleed',         color: 'var(--c-unknown)', ring: true },
+  'Infiltration':     { ko: '내부 침투',           color: 'var(--c-unknown)', ring: true },
 };
 const clsInfo = c => CLS[c] || { ko: c, color: 'var(--muted)' };
+/* 조치: 상태 성격이므로 상태색 + 모양 아이콘 (색만으로 구분하지 않음) */
+const ACT = {
+  ALLOW:  { ko: '통과',      color: 'var(--muted)',  icon: 'hit' },
+  ALERT:  { ko: '경보',      color: 'var(--s-warn)', icon: 'alert' },
+  BLOCK:  { ko: '차단',      color: 'var(--s-crit)', icon: 'x' },
+  DROP:   { ko: '버림',      color: 'var(--s-crit)', icon: 'miss' },
+  REVIEW: { ko: '확인 대기', color: 'var(--c-unknown)', icon: 'q' },
+};
 const SEV = {
   SAFE:     { ko: '안전', color: 'var(--s-good)', icon: 'check' },
   WARNING:  { ko: '주의', color: 'var(--s-warn)', icon: 'alert' },
@@ -338,9 +414,17 @@ function icon(name, color, size = 14) {
   if (name === 'x') { P('M5.1 1 H10.9 L15 5.1 V10.9 L10.9 15 H5.1 L1 10.9 V5.1 Z', { fill: color }); P('M5.6 5.6 L10.4 10.4 M10.4 5.6 L5.6 10.4', { stroke: '#fff', strokeWidth: 1.8, strokeLinecap: 'round' }); }
   if (name === 'miss') { s.append(sv('circle', { cx: 8, cy: 8, r: 6.5 }, { fill: 'none', stroke: color, strokeWidth: 1.6 })); P('M5.6 5.6 L10.4 10.4 M10.4 5.6 L5.6 10.4', { stroke: color, strokeWidth: 1.6, strokeLinecap: 'round' }); }
   if (name === 'hit') { s.append(sv('circle', { cx: 8, cy: 8, r: 6.5 }, { fill: 'none', stroke: color, strokeWidth: 1.6 })); P('M5 8.2 L7.1 10.2 L11 6', { fill: 'none', stroke: color, strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round' }); }
+  if (name === 'q') { s.append(sv('circle', { cx: 8, cy: 8, r: 6.5 }, { fill: 'none', stroke: color, strokeWidth: 1.6, strokeDasharray: '2.4 1.8' })); P('M6.2 6.3 C6.2 4.2 9.8 4.2 9.8 6.3 C9.8 7.7 8 7.7 8 9.3 M8 11.4 V11.5', { fill: 'none', stroke: color, strokeWidth: 1.6, strokeLinecap: 'round' }); }
   return s;
 }
-const dot = color => { const d = el('i', null, 'key-dot'); d.style.background = color; return d; };
+const dot = (color, ring) => { const d = el('i', null, ring ? 'key-ring' : 'key-dot'); if (!ring) d.style.background = color; return d; };
+const cdot = c => dot(clsInfo(c).color, clsInfo(c).ring);
+function actBadge(a) {
+  const A = ACT[a] || ACT.ALLOW, b = el('span', null, 'act');
+  b.style.background = `color-mix(in srgb, ${A.color} 14%, transparent)`;
+  if (a === 'DROP') b.style.borderColor = `color-mix(in srgb, ${A.color} 50%, transparent)`;
+  b.append(icon(A.icon, A.color, 13), el('span', A.ko)); return b;
+}
 
 /* ---------- 툴팁 ---------- */
 const tip = $('#tip');
@@ -368,9 +452,8 @@ function kpi(label, value, unit, foot) {
   c.append(l, v, f); return c;
 }
 function renderKpis(d) {
-  const s = d.stats, total = s.total;
-  const attacks = Object.entries(d.counts).filter(([k]) => k !== 'BENIGN').reduce((a, [, v]) => a + v, 0);
-  const sevc = d.severity_counts || {};
+  const s = d.stats, total = s.total, A = d.actions || {}, ips = d.ips || {}, rv = d.review || {};
+  const alerts = (A.ALERT || 0) + (A.BLOCK || 0);
   const now = Date.now(); rateHist.push([now, total]); while (rateHist.length && now - rateHist[0][0] > 10000) rateHist.shift();
   const rate = rateHist.length > 1 ? (total - rateHist[0][1]) / ((now - rateHist[0][0]) / 1000) : 0;
   const up = d.uptime_s ?? 0, upTxt = `${Math.floor(up / 3600)}시간 ${Math.floor(up % 3600 / 60)}분`;
@@ -379,16 +462,69 @@ function renderKpis(d) {
     : (lat <= 10 ? [el('span', null, 'st'), el('span', '목표 10ms 이내')] : [el('span', null, 'st'), el('span', '목표 10ms 초과')]);
   if (lat !== null) latFoot[0].append(icon(lat <= 10 ? 'check' : 'alert', lat <= 10 ? 'var(--s-good)' : 'var(--s-warn)', 13));
   const k = $('#kpis');
+  const nBlocked = (ips.blocked || []).length;
   k.replaceChildren(
     kpi('처리한 플로우', fmt(total), '건', [el('span', `초당 ${rate.toFixed(1)}건 · 가동 ${upTxt}`)]),
-    kpi('공격 판정', fmt(attacks), '건', [el('span', total ? `전체의 ${(attacks / total * 100).toFixed(1)}%` : '-')]),
-    kpi([icon('x', 'var(--s-crit)', 13), '위험 경보'], fmt(sevc.CRITICAL || 0), '건',
-        [el('span', null, 'st'), el('span', `주의 ${fmt(sevc.WARNING || 0)}건`)]),
+    kpi([icon('alert', 'var(--s-warn)', 13), '공격 경보'], fmt(alerts), '건', [el('span', total ? `전체의 ${(alerts / total * 100).toFixed(1)}%` : '-')]),
+    kpi([icon('x', 'var(--s-crit)', 13), '차단 중인 IP'], fmt(nBlocked), '개',
+        [el('span', ips.enabled === false ? 'IPS 꺼짐 · 탐지만 함' : `누적 차단 ${fmt(ips.blocks || 0)}회 · 버린 플로우 ${fmt(ips.dropped || 0)}건`)]),
+    kpi([icon('q', 'var(--c-unknown)', 13), '미지 의심 대기'], fmt(rv.pending || 0), '건',
+        [el('span', `분석가 판정 ${fmt((rv.attack || 0) + (rv.benign || 0))}건 → 재학습 데이터`)]),
     kpi('평균 추론 지연', lat === null ? '-' : lat.toFixed(2), lat === null ? '' : 'ms', latFoot),
     kpi('시연 정답 일치율', s.accuracy_pct === null ? '-' : s.accuracy_pct.toFixed(1), s.accuracy_pct === null ? '' : '%',
         [el('span', `정답 라벨 ${fmt(s.labeled)}건과 대조`)]),
   );
-  k.children[2].querySelector('.foot .st').append(icon('alert', 'var(--s-warn)', 13));
+}
+
+/* ---------- IPS 차단 엔진 ---------- */
+function renderIps(d) {
+  const ips = d.ips || {}, on = ips.enabled !== false;
+  const sw = $('#ipsSwitch'); sw.setAttribute('aria-pressed', on); $('#ipsSwitchText').textContent = on ? 'IPS 켜짐' : 'IPS 꺼짐 (탐지만)';
+  const rule = $('#ipsRule');
+  rule.replaceChildren('규칙: 같은 IP에서 ', el('b', `${ips.window_s}초 안에 차단 후보 ${ips.hits}회`), ' (공격 확률 60% 이상) → ',
+    el('b', `${ips.ttl_s}초 차단`), ', 이후 그 IP의 플로우는 모델에 넣기 전에 버림. 화이트리스트(절대 차단 안 함): ',
+    el('span', (ips.whitelist || []).join(', '), 'mono'));
+  const stat = (k, v, u) => { const s = el('div', null, 'stat'); const vv = el('div', v, 'v'); if (u) vv.append(el('small', u)); s.append(el('div', k, 'k'), vv); return s; };
+  $('#ipsStats').replaceChildren(stat('현재 차단', fmt((ips.blocked || []).length), '개'), stat('누적 차단', fmt(ips.blocks || 0), '회'), stat('버린 플로우', fmt(ips.dropped || 0), '건'));
+  const list = $('#blist');
+  if (!(ips.blocked || []).length) { list.replaceChildren(el('div', on ? '차단된 IP가 없습니다. 위의 공격 시나리오를 주입하면 반복 공격자가 차단되는 과정을 볼 수 있습니다.' : 'IPS가 꺼져 있어 경보만 울리고 차단하지 않습니다.', 'note')); return; }
+  list.replaceChildren(...ips.blocked.map(b => {
+    const it = el('div', null, 'bitem'), who = el('div', null, 'who'), nm = el('b');
+    nm.append(icon('x', 'var(--s-crit)', 13), el('span', b.ip, 'mono'));
+    who.append(nm, el('div', `${clsInfo(b.attack).ko} · ${b.reason} · ${b.since}부터 · 버린 플로우 ${fmt(b.dropped)}건`));
+    const ttl = el('div', null, 'ttl'); ttl.append(el('span', `남은 시간 ${b.remaining_s}초`));
+    const tr = el('div', null, 'track'), f = el('div', null, 'fill'); f.style.width = Math.max(0, b.remaining_s / ips.ttl_s * 100) + '%'; f.style.background = 'var(--s-crit)'; tr.append(f); ttl.append(tr);
+    const ub = el('button', '차단 해제', 'btn sm'); ub.type = 'button';
+    ub.addEventListener('click', () => post('/api/ips/unblock', { ip: b.ip }));
+    it.append(who, ttl, ub); return it;
+  }));
+}
+
+/* ---------- 미지 의심 대기열 ---------- */
+function renderReview(d) {
+  const rv = d.review || {};
+  const stat = (k, v, u) => { const s = el('div', null, 'stat'); const vv = el('div', v, 'v'); if (u) vv.append(el('small', u)); s.append(el('div', k, 'k'), vv); return s; };
+  $('#revStats').replaceChildren(stat('확인 대기', fmt(rv.pending || 0), '건'), stat('공격으로 확정', fmt(rv.attack || 0), '건'), stat('정상으로 확정', fmt(rv.benign || 0), '건'));
+  const list = $('#rlist'), items = rv.items || [];
+  if (!items.length) { list.replaceChildren(el('div', '대기 중인 항목이 없습니다. "학습에 없던 공격"을 주입해 보세요.', 'note')); return; }
+  list.replaceChildren(...items.slice(0, 5).map(x => {
+    const it = el('div', null, 'ritem'), who = el('div', null, 'who'), nm = el('b');
+    nm.append(icon('q', 'var(--c-unknown)', 13), el('span', `${x.src_ip} → ${x.dst_ip}:${x.dst_port}`, 'mono'));
+    const top = (x.top_features || []).slice(0, 2).map(f => f.feature).join(', ');
+    who.append(nm, el('div', `${x.timestamp} · 정상 기준선의 ${x.anomaly_ratio}배 · ${top || '-'}${x.true_label ? ` · 시연 정답 ${clsInfo(x.true_label).ko}` : ''}`));
+    const btns = el('div', null, 'btns');
+    const ba = el('button', '공격', 'btn sm danger'), bb = el('button', '정상', 'btn sm'); ba.type = bb.type = 'button';
+    ba.addEventListener('click', () => post(`/api/review/${x.id}`, { verdict: 'attack' }));
+    bb.addEventListener('click', () => post(`/api/review/${x.id}`, { verdict: 'benign' }));
+    btns.append(ba, bb); it.append(who, btns); return it;
+  }));
+}
+async function post(url, body) {
+  try {
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (!r.ok) { const e = await r.json().catch(() => ({})); alert(typeof e.detail === 'string' ? e.detail : '요청 실패'); }
+  } catch (e) { alert('서버에 연결하지 못했습니다'); }
+  refresh();
 }
 
 /* ---------- 선 그래프 공통 ---------- */
@@ -448,20 +584,23 @@ function lineChart(host, values, opt) {
 function renderRisk(d) {
   const vals = d.risk_history, logs = d.logs, n = vals.length;
   lineChart($('#riskChart'), vals, {
-    height: 250, slots: 60, max: 100, ticks: [0, 25, 50, 75, 100], padRight: 48, color: 'var(--ink-2)', leftLabel: '60건 전',
+    height: window.innerWidth > 1180 ? 420 : 250, slots: 60, max: 100, ticks: [0, 25, 50, 75, 100], padRight: 48, color: 'var(--ink-2)', leftLabel: '60건 전',
     bands: [{ from: 75, to: 100, color: 'var(--s-crit)', opacity: 0.08 }, { from: 40, to: 75, color: 'var(--s-warn)', opacity: 0.05 }],
     refs: [{ v: 75, label: '위험', color: 'var(--s-crit)' }, { v: 40, label: '주의', color: 'var(--s-warn)' }],
     dotColor: v => v >= 75 ? 'var(--s-crit)' : (v >= 40 ? 'var(--s-warn)' : null),
     tip: (i, v) => {
       const L = logs[n - 1 - i], sv_ = SEV[sevOf(v)], lines = [[sv_.color, `등급 ${sv_.ko}`]];
-      if (L) { lines.push([clsInfo(L.attack_type).color, `${clsInfo(L.attack_type).ko} · 신뢰도 ${L.confidence}%`]); lines.push([null, `${L.src_ip} → ${L.dst_ip}:${L.dst_port} · ${L.timestamp}`]); }
+      if (L) {
+        lines.push([clsInfo(L.attack_type).color, `${clsInfo(L.attack_type).ko} · 조치 ${(ACT[L.action] || ACT.ALLOW).ko}${L.confidence === null ? '' : ` · 신뢰도 ${L.confidence}%`}`]);
+        lines.push([null, `${L.src_ip} → ${L.dst_ip}:${L.dst_port} · ${L.timestamp}`]);
+      }
       return [`위험도 ${v}`, lines];
     },
   });
 }
 
 function renderLatency(d) {
-  const logs = d.logs.slice().reverse(), vals = logs.map(l => l.latency_ms);
+  const logs = d.logs.filter(l => l.action !== 'DROP').reverse(), vals = logs.map(l => l.latency_ms);   // 버린 플로우는 모델을 안 거치므로 제외
   const sorted = vals.slice().sort((a, b) => a - b), q = p => sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))] : null;
   /* 세로축은 p95 기준: 튀는 값 하나가 축을 키워 나머지를 바닥에 깔지 않도록 (넘는 값은 위쪽 끝에 붙고, 최대값은 위 통계에 표시) */
   const mx = Math.max(20, (q(0.95) ?? 0) * 1.4), max = Math.ceil(mx / 5) * 5;
@@ -489,12 +628,14 @@ function barRow(nameNodes, valText, subText, pct, color, tipFn) {
   return row;
 }
 function renderDist(d) {
-  const total = d.stats.total || 0;
-  $('#distDesc').textContent = `누적 ${fmt(total)}건`;
-  $('#dist').replaceChildren(...CLASSES.map(c => {
-    const n = d.counts[c] || 0, p = total ? n / total * 100 : 0, info = clsInfo(c);
-    const names = [dot(info.color), el('span', info.ko)]; if (info.ko !== c) names.push(el('span', c, 'en'));
-    return barRow(names, fmt(n), `${p.toFixed(1)}%`, p, info.color, () => [`${fmt(n)}건`, [[info.color, `${info.ko} · 전체의 ${p.toFixed(1)}%`]]]);
+  /* 모델이 판정한 플로우 기준 (IPS 가 버린 플로우는 판정 전이라 제외). 0건 유형은 숨겨 막대 12개가 늘어서지 않게 함 */
+  const judged = Object.values(d.counts).reduce((a, b) => a + b, 0);
+  const shown = CLASSES.filter(c => c === 'BENIGN' || (d.counts[c] || 0) > 0), hidden = CLASSES.length - shown.length;
+  $('#distDesc').textContent = `판정 ${fmt(judged)}건${hidden ? ` · 0건 유형 ${hidden}개 숨김` : ''}`;
+  $('#dist').replaceChildren(...shown.map(c => {
+    const n = d.counts[c] || 0, p = judged ? n / judged * 100 : 0, info = clsInfo(c);
+    const names = [cdot(c), el('span', info.ko)]; if (info.ko !== c) names.push(el('span', c, 'en'));
+    return barRow(names, fmt(n), `${p.toFixed(1)}%`, p, info.color, () => [`${fmt(n)}건`, [[info.color, `${info.ko} · 판정의 ${p.toFixed(1)}%`]]]);
   }));
 }
 
@@ -512,12 +653,12 @@ function renderSeverity(d) {
     const it = el('div', null, 'sev-item'); const t = el('div', null, 't'); t.append(icon(s.icon, s.color, 14), el('span', s.ko));
     it.append(t, el('div', fmt(n), 'n'), el('div', `${p.toFixed(1)}%`, 'p')); list.append(it);
   });
-  const crit = d.logs.filter(l => l.severity === 'CRITICAL').slice(0, 4), box = $('#alerts');
+  const crit = d.logs.filter(l => l.severity === 'CRITICAL' && l.action !== 'DROP').slice(0, 4), box = $('#alerts');
   if (!crit.length) { box.replaceChildren(el('div', '최근 50건 안에 위험 경보가 없습니다.', 'note')); return; }
   box.replaceChildren(...crit.map(l => {
     const info = clsInfo(l.attack_type), a = el('div', null, 'alert');
-    const who = el('div', null, 'who'); const b = el('b'); b.append(dot(info.color), el('span', info.ko));
-    who.append(b, el('span', `${l.src_ip} → ${l.dst_ip}:${l.dst_port}`));
+    const who = el('div', null, 'who'); const b = el('b'); b.append(cdot(l.attack_type), el('span', info.ko));
+    who.append(b, el('span', `${l.src_ip} → ${l.dst_ip}:${l.dst_port} · ${(ACT[l.action] || ACT.ALLOW).ko}`));
     a.append(el('span', l.timestamp, 'mono'), who, el('span', String(l.risk_score), 'sc'));
     return a;
   }));
@@ -529,16 +670,17 @@ function renderFeats(d) {
   const top = [...cnt.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
   const host = $('#feats');
   if (!top.length) { host.replaceChildren(el('div', '공격으로 판정된 플로우가 생기면 표시됩니다.', 'empty')); return; }
-  const mx = top[0][1], attacksInLogs = d.logs.filter(l => l.attack_type !== 'BENIGN').length;
+  const mx = top[0][1], flagged = d.logs.filter(l => l.top_features.length).length;
   host.replaceChildren(...top.map(([name, n]) =>
-    barRow([el('span', name)], `${n}회`, null, n / mx * 100, 'var(--accent)', () => [`${n}회`, [['var(--accent)', `${name} · 최근 공격 ${attacksInLogs}건 중`]]])));
+    barRow([el('span', name)], `${n}회`, null, n / mx * 100, 'var(--accent)', () => [`${n}회`, [['var(--accent)', `${name} · 최근 경보·의심 ${flagged}건 중`]]])));
 }
 
 /* ---------- 로그 표 ---------- */
 function renderLogs(d) {
   const fresh = prevTotal === null ? 0 : Math.max(0, d.stats.total - prevTotal);
   const rows = d.logs.map((l, i) => ({ l, fresh: i < fresh })).filter(({ l }) =>
-    filter === 'all' || (filter === 'attack' && l.attack_type !== 'BENIGN') || (filter === 'alert' && l.severity !== 'SAFE'));
+    filter === 'all' || (filter === 'attack' && !['BENIGN', 'UNKNOWN'].includes(l.attack_type))
+    || (filter === 'block' && ['BLOCK', 'DROP'].includes(l.action)) || (filter === 'review' && l.action === 'REVIEW'));
   const tb = $('#logs'); tb.replaceChildren();
   const em = $('#empty'); em.style.display = rows.length ? 'none' : 'block';
   if (d.logs.length) em.replaceChildren('조건에 맞는 최근 로그가 없습니다.');
@@ -546,20 +688,21 @@ function renderLogs(d) {
   rows.forEach(({ l, fresh: f }) => {
     const tr = el('tr'); tr.className = [f ? 'fresh' : '', l.source === 'inject' ? 'injected' : ''].join(' ').trim();
     const info = clsInfo(l.attack_type), s = SEV[l.severity] || SEV.SAFE;
-    const type = el('span', null, 'type'); type.append(dot(info.color), el('span', info.ko));
+    const type = el('span', null, 'type'); type.append(cdot(l.attack_type), el('span', info.ko));
     const risk = el('span', null, 'riskcell'); const mb = el('span', null, 'minibar'); const mi = el('i'); mi.style.width = l.risk_score + '%'; mi.style.background = s.color; mb.append(mi);
     risk.append(mb, el('span', String(l.risk_score)));
     const badge = el('span', null, 'badge'); badge.style.background = `color-mix(in srgb, ${s.color} 16%, transparent)`; badge.append(icon(s.icon, s.color, 13), el('span', s.ko));
     let judge;
-    if (l.correct === null) judge = el('span', '-', 'ok');
-    else if (l.correct) { judge = el('span', null, 'ok'); judge.append(icon('hit', 'var(--ink-2)', 13), el('span', '일치')); }
-    else { judge = el('span', null, 'ng'); judge.append(icon('miss', 'var(--s-crit)', 13), el('span', `불일치 · 정답 ${clsInfo(l.true_label).ko}`)); }
+    const unseen = l.true_label && !CLASSES.includes(l.true_label);      // 학습에 없던 공격: 걸러냈으면(통과가 아니면) 성공
+    if (l.correct === null) judge = el('span', l.action === 'DROP' ? '차단된 IP' : '-', 'ok');
+    else if (l.correct) { judge = el('span', null, 'ok'); judge.append(icon('hit', 'var(--ink-2)', 13), el('span', unseen ? `걸러냄 · 정답 ${clsInfo(l.true_label).ko}` : '일치')); }
+    else { judge = el('span', null, 'ng'); judge.append(icon('miss', 'var(--s-crit)', 13), el('span', `${unseen ? '놓침' : '불일치'} · 정답 ${clsInfo(l.true_label).ko}`)); }
     const feats = el('div', null, 'feats');
     if (l.top_features.length) l.top_features.forEach(fe => { const c = el('span', null, 'feat'); c.append(el('span', fe.feature), el('b', `z ${fe.z}`)); feats.append(c); });
     else feats.append(el('span', '-', 'mono'));
-    const cells = [el('span', l.timestamp, 'mono'), el('span', `${l.src_ip} → ${l.dst_ip}:${l.dst_port}`, 'mono'), type,
-                   el('span', `${l.confidence}%`), risk, badge, el('span', `${l.latency_ms} ms`), judge, feats];
-    cells.forEach((c, j) => { const td = el('td'); if (j === 3 || j === 6) td.className = 'num'; td.append(c); tr.append(td); });
+    const cells = [el('span', l.timestamp, 'mono'), el('span', `${l.src_ip} → ${l.dst_ip}:${l.dst_port}`, 'mono'), type, actBadge(l.action),
+                   el('span', l.confidence === null ? '-' : `${l.confidence}%`), risk, badge, el('span', `${l.latency_ms} ms`), judge, feats];
+    cells.forEach((c, j) => { const td = el('td'); if (j === 4 || j === 7) td.className = 'num'; td.append(c); tr.append(td); });
     tb.append(tr);
   });
 }
@@ -571,11 +714,11 @@ function renderInjection(d) {
   $('#inj').classList.toggle('on', on);
   if (on) {
     const info = clsInfo(inj.attack), p = inj.total ? inj.done / inj.total * 100 : 0;
-    $('#injText').textContent = `${info.ko} 주입 중 ${inj.done}/${inj.total}`;
+    $('#injText').textContent = `${info.ko} 주입 중 ${inj.done}/${inj.total}${inj.attacker_ip ? ` · ${inj.attacker_ip}` : ''}`;
     $('#injFill').style.width = p + '%'; $('#injFill').style.background = info.color;
   }
 }
-function renderAll(d) { renderInjection(d); renderKpis(d); renderRisk(d); renderDist(d); renderSeverity(d); renderLatency(d); renderFeats(d); renderLogs(d); prevTotal = d.stats.total; }
+function renderAll(d) { renderInjection(d); renderKpis(d); renderRisk(d); renderDist(d); renderIps(d); renderReview(d); renderSeverity(d); renderLatency(d); renderFeats(d); renderLogs(d); prevTotal = d.stats.total; }
 function setLive(state, text) { const lv = $('#live'); lv.className = 'live ' + state; $('#liveText').textContent = text; }
 
 async function refresh() {
@@ -595,24 +738,24 @@ async function refresh() {
 
 fetch('/api/model-info').then(r => r.json()).then(m => {
   const chip = (k, v) => { const c = el('span', null, 'chip'); c.append(el('span', k), el('b', v)); return c; };
+  const t = m.thresholds || {};
   $('#modelbar').replaceChildren(
-    chip('분류', m.classifier || 'Random Forest'), chip('이상 탐지', 'Autoencoder'), chip('피처', `${m.n_features}개`),
-    chip('평가 분할', m.split), chip('AE 기준값', m.ae_threshold.toPrecision(3)),
-    chip('학습', `${fmt(m.n_train)}행`), chip('학습 시각', m.trained_at || '-'));
+    chip('분류', m.classifier || 'Random Forest'), chip('이상 탐지', m.anomaly || '-'),
+    chip('클래스', `${m.classes.length}개 (공격 ${m.classes.length - 1}종)`), chip('판정 기준', `경보 ≥${t.alert} · 차단 후보 ≥${t.block}`),
+    chip('평가 분할', m.split), chip('학습', `${fmt(m.n_train)}행`), chip('학습 시각', m.trained_at || '-'));
+  /* 주입 버튼: 서버가 허용한 목록으로 만든다 (학습한 공격 / 학습에 없던 공격) */
+  const unseen = new Set(m.unseen || []);
+  CLASSES.concat(m.unseen || []).filter(c => (m.injectable || []).includes(c)).forEach(c => {
+    const b = el('button', null, 'btn atk'); b.type = 'button'; b.append(cdot(c), el('span', clsInfo(c).ko));
+    b.addEventListener('click', async () => {
+      document.querySelectorAll('.btn.atk').forEach(x => x.disabled = true);
+      await post('/api/demo/inject', { attack: c, count: unseen.has(c) ? 20 : 40, rate: 8 });
+    });
+    (unseen.has(c) ? $('#unkBtns') : $('#atkBtns')).append(b);
+  });
 }).catch(() => {});
 
-CLASSES.filter(c => c !== 'BENIGN').forEach(c => {
-  const b = el('button', null, 'btn atk'); b.type = 'button'; b.append(dot(clsInfo(c).color), el('span', clsInfo(c).ko));
-  b.addEventListener('click', async () => {
-    document.querySelectorAll('.btn.atk').forEach(x => x.disabled = true);
-    try {
-      const r = await fetch('/api/demo/inject', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ attack: c, count: 40, rate: 8 }) });
-      if (!r.ok) { const e = await r.json().catch(() => ({})); alert(e.detail || '주입 실패'); }
-    } catch (e) { alert('서버에 연결하지 못했습니다'); }
-    refresh();
-  });
-  $('#atkBtns').append(b);
-});
+$('#ipsSwitch').addEventListener('click', e => post('/api/ips/config', { enabled: e.currentTarget.getAttribute('aria-pressed') !== 'true' }));
 $('#pauseBtn').addEventListener('click', e => {
   paused = !paused; e.currentTarget.textContent = paused ? '다시 시작' : '일시정지'; e.currentTarget.setAttribute('aria-pressed', paused);
   if (paused) setLive('paused', '일시정지됨'); else refresh();

@@ -25,6 +25,12 @@ DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday"]
 PARTS = ["morning", "afternoon-infilteration", "afternoon-portscan", "afternoon-ddos", "afternoon"]
 
 
+def normalize_label(s):
+    """라벨 표기 통일: 원본의 'Web Attack – Brute Force' 긴 하이픈이 인코딩 과정에서 깨진 문자('ï¿½' 등)로 저장돼 있어 'Web Attack - ' 로 통일"""
+    s = s.astype(str).str.replace(r"^Web Attack.*?(?=Brute Force|XSS|Sql Injection)", "Web Attack - ", regex=True)
+    return s.str.replace(r"\s+", " ", regex=True).str.strip()
+
+
 def day_key(path):
     name = os.path.basename(path).lower()
     part = next((j for j, p in enumerate(PARTS) if f"-{p}" in name), -1)   # 오전/오후 구분 없는 파일(월~수)은 그 요일 하나뿐
@@ -48,7 +54,7 @@ def main():
     for f in files:
         df = pd.read_csv(f, encoding="latin-1", low_memory=False)
         df.columns = df.columns.str.strip()
-        df["Label"] = df["Label"].astype(str).str.strip()
+        df["Label"] = normalize_label(df["Label"])
         if columns is None:
             columns = list(df.columns)
         elif set(df.columns) != set(columns):

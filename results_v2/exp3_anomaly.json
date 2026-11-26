@@ -1,0 +1,442 @@
+{
+  "오토인코더(32-16-8) / 표준화만": {
+    "roc_auc": 0.8498006610749275,
+    "pr_auc": 0.5618549879480953,
+    "score_secs": 0.1,
+    "thresholds": {
+      "1%": 0.3931514024734497,
+      "0.1%": 3.0063540935516357
+    },
+    "at_1%": {
+      "test_fpr": 0.048077382032018175,
+      "detection_rate": 0.3513694447054402,
+      "alarm_precision": 0.5975989772681874,
+      "per_label": {
+        "Bot": 0.0,
+        "DDoS": 0.26418779049330154,
+        "DoS GoldenEye": 0.14868804664723032,
+        "DoS Hulk": 0.6371998842927393,
+        "DoS Slowhttptest": 0.10707456978967496,
+        "DoS slowloris": 0.617455896007428,
+        "FTP-Patator": 0.004212299915754001,
+        "PortScan": 0.0011577264457798115,
+        "SSH-Patator": 0.0,
+        "Web Attack - Brute Force": 0.047619047619047616,
+        "Web Attack - Sql Injection": 0.0,
+        "Web Attack - XSS": 0.015267175572519083
+      },
+      "unseen": {
+        "Heartbleed": 1.0,
+        "Infiltration": 0.4166666666666667
+      }
+    },
+    "at_0.1%": {
+      "test_fpr": 0.0002887745458363961,
+      "detection_rate": 0.09418162172319834,
+      "alarm_precision": 0.9851351351351352,
+      "per_label": {
+        "Bot": 0.0,
+        "DDoS": 0.0,
+        "DoS GoldenEye": 0.006316812439261419,
+        "DoS Hulk": 0.23158808215215504,
+        "DoS Slowhttptest": 0.0,
+        "DoS slowloris": 0.0,
+        "FTP-Patator": 0.0,
+        "PortScan": 0.0,
+        "SSH-Patator": 0.0,
+        "Web Attack - Brute Force": 0.0,
+        "Web Attack - Sql Injection": 0.0,
+        "Web Attack - XSS": 0.0
+      },
+      "unseen": {
+        "Heartbleed": 0.0,
+        "Infiltration": 0.05555555555555555
+      }
+    }
+  },
+  "오토인코더(64-32-16) / 표준화만": {
+    "roc_auc": 0.8486149353816682,
+    "pr_auc": 0.5666370989504296,
+    "score_secs": 0.1,
+    "thresholds": {
+      "1%": 0.15108539164066315,
+      "0.1%": 0.448461651802063
+    },
+    "at_1%": {
+      "test_fpr": 0.04793896117533627,
+      "detection_rate": 0.42459832753922766,
+      "alarm_precision": 0.6428279307953555,
+      "per_label": {
+        "Bot": 0.0,
+        "DDoS": 0.46193805413428113,
+        "DoS GoldenEye": 0.685617103984451,
+        "DoS Hulk": 0.6302574486549031,
+        "DoS Slowhttptest": 0.2112810707456979,
+        "DoS slowloris": 0.61652739090065,
+        "FTP-Patator": 0.0,
+        "PortScan": 0.012459341749820827,
+        "SSH-Patator": 0.0,
+        "Web Attack - Brute Force": 0.04421768707482993,
+        "Web Attack - Sql Injection": 0.0,
+        "Web Attack - XSS": 0.015267175572519083
+      },
+      "unseen": {
+        "Heartbleed": 1.0,
+        "Infiltration": 0.4444444444444444
+      }
+    },
+    "at_0.1%": {
+      "test_fpr": 0.014133246780521799,
+      "detection_rate": 0.16526120454758997,
+      "alarm_precision": 0.7037963287150503,
+      "per_label": {
+        "Bot": 0.0,
+        "DDoS": 0.062219271179158694,
+        "DoS GoldenEye": 0.13751214771622935,
+        "DoS Hulk": 0.3366213479895864,
+        "DoS Slowhttptest": 0.08604206500956023,
+        "DoS slowloris": 0.43454038997214484,
+        "FTP-Patator": 0.0,
+        "PortScan": 0.0,
+        "SSH-Patator": 0.0,
+        "Web Attack - Brute Force": 0.0,
+        "Web Attack - Sql Injection": 0.0,
+        "Web Attack - XSS": 0.0
+      },
+      "unseen": {
+        "Heartbleed": 0.45454545454545453,
+        "Infiltration": 0.2222222222222222
+      }
+    }
+  },
+  "Isolation Forest / 표준화만": {
+    "roc_auc": 0.7604746488654786,
+    "pr_auc": 0.397374276385161,
+    "score_secs": 11.4,
+    "thresholds": {
+      "1%": 0.5492621275459398,
+      "0.1%": 0.632918032145116
+    },
+    "at_1%": {
+      "test_fpr": 0.047972373106259486,
+      "detection_rate": 0.3004204641548436,
+      "alarm_precision": 0.5599605954465849,
+      "per_label": {
+        "Bot": 0.0,
+        "DDoS": 0.1191266648439636,
+        "DoS GoldenEye": 0.13945578231292516,
+        "DoS Hulk": 0.6290425224182817,
+        "DoS Slowhttptest": 0.15009560229445507,
+        "DoS slowloris": 0.3147632311977716,
+        "FTP-Patator": 0.0,
+        "PortScan": 0.0,
+        "SSH-Patator": 0.0,
+        "Web Attack - Brute Force": 0.0,
+        "Web Attack - Sql Injection": 0.0,
+        "Web Attack - XSS": 0.0
+      },
+      "unseen": {
+        "Heartbleed": 1.0,
+        "Infiltration": 0.6388888888888888
+      }
+    },
+    "at_0.1%": {
+      "test_fpr": 0.02128578656458526,
+      "detection_rate": 0.16554307995865827,
+      "alarm_precision": 0.6124532893021639,
+      "per_label": {
+        "Bot": 0.0,
+        "DDoS": 0.09065343905011132,
+        "DoS GoldenEye": 0.0,
+        "DoS Hulk": 0.3393693954295632,
+        "DoS Slowhttptest": 0.0,
+        "DoS slowloris": 0.03899721448467967,
+        "FTP-Patator": 0.0,
+        "PortScan": 0.0,
+        "SSH-Patator": 0.0,
+        "Web Attack - Brute Force": 0.0,
+        "Web Attack - Sql Injection": 0.0,
+        "Web Attack - XSS": 0.0
+      },
+      "unseen": {
+        "Heartbleed": 1.0,
+        "Infiltration": 0.3333333333333333
+      }
+    }
+  },
+  "kNN 거리(k=5) / 표준화만": {
+    "roc_auc": 0.7911136078739568,
+    "pr_auc": 0.5452615153363359,
+    "score_secs": 4.1,
+    "thresholds": {
+      "1%": 4.253059387207031,
+      "0.1%": 11.6143159866333
+    },
+    "at_1%": {
+      "test_fpr": 0.052105906274760624,
+      "detection_rate": 0.45845861129380816,
+      "alarm_precision": 0.6413057764342511,
+      "per_label": {
+        "Bot": 0.0,
+        "DDoS": 0.5616919892200133,
+        "DoS GoldenEye": 0.7215743440233237,
+        "DoS Hulk": 0.6411917847844952,
+        "DoS Slowhttptest": 0.2112810707456979,
+        "DoS slowloris": 0.6583101207056639,
+        "FTP-Patator": 0.0016849199663016006,
+        "PortScan": 0.0030321406913280777,
+        "SSH-Patator": 0.0,
+        "Web Attack - Brute Force": 0.047619047619047616,
+        "Web Attack - Sql Injection": 0.0,
+        "Web Attack - XSS": 0.015267175572519083
+      },
+      "unseen": {
+        "Heartbleed": 1.0,
+        "Infiltration": 0.6666666666666666
+      }
+    },
+    "at_0.1%": {
+      "test_fpr": 0.018937405133981844,
+      "detection_rate": 0.1910175702339566,
+      "alarm_precision": 0.6720938881771974,
+      "per_label": {
+        "Bot": 0.0,
+        "DDoS": 0.10490958090848729,
+        "DoS GoldenEye": 0.13508260447035958,
+        "DoS Hulk": 0.38296210587214347,
+        "DoS Slowhttptest": 0.010516252390057362,
+        "DoS slowloris": 0.04642525533890436,
+        "FTP-Patator": 0.0,
+        "PortScan": 0.0,
+        "SSH-Patator": 0.0,
+        "Web Attack - Brute Force": 0.0,
+        "Web Attack - Sql Injection": 0.0,
+        "Web Attack - XSS": 0.0
+      },
+      "unseen": {
+        "Heartbleed": 0.7272727272727273,
+        "Infiltration": 0.3055555555555556
+      }
+    }
+  },
+  "오토인코더(32-16-8) / 로그+표준화": {
+    "roc_auc": 0.9258216195392892,
+    "pr_auc": 0.604650960350177,
+    "score_secs": 0.1,
+    "thresholds": {
+      "1%": 0.2983793318271637,
+      "0.1%": 0.8541948199272156
+    },
+    "at_1%": {
+      "test_fpr": 0.05189111529025422,
+      "detection_rate": 0.33297707413323313,
+      "alarm_precision": 0.565956002714896,
+      "per_label": {
+        "Bot": 0.0,
+        "DDoS": 0.11244776002812171,
+        "DoS GoldenEye": 0.13751214771622935,
+        "DoS Hulk": 0.6193520393404686,
+        "DoS Slowhttptest": 0.0745697896749522,
+        "DoS slowloris": 0.5301764159702879,
+        "FTP-Patator": 0.0,
+        "PortScan": 0.17250124042119191,
+        "SSH-Patator": 0.0,
+        "Web Attack - Brute Force": 0.0,
+        "Web Attack - Sql Injection": 0.0,
+        "Web Attack - XSS": 0.0
+      },
+      "unseen": {
+        "Heartbleed": 0.9090909090909091,
+        "Infiltration": 0.4166666666666667
+      }
+    },
+    "at_0.1%": {
+      "test_fpr": 0.028412074117209054,
+      "detection_rate": 0.09419336653199285,
+      "alarm_precision": 0.40250941028858217,
+      "per_label": {
+        "Bot": 0.0,
+        "DDoS": 0.0,
+        "DoS GoldenEye": 0.0,
+        "DoS Hulk": 0.23158808215215504,
+        "DoS Slowhttptest": 0.0124282982791587,
+        "DoS slowloris": 0.0,
+        "FTP-Patator": 0.0,
+        "PortScan": 5.5129830751419594e-05,
+        "SSH-Patator": 0.0,
+        "Web Attack - Brute Force": 0.0,
+        "Web Attack - Sql Injection": 0.0,
+        "Web Attack - XSS": 0.0
+      },
+      "unseen": {
+        "Heartbleed": 0.0,
+        "Infiltration": 0.05555555555555555
+      }
+    }
+  },
+  "오토인코더(64-32-16) / 로그+표준화": {
+    "roc_auc": 0.9231704377616784,
+    "pr_auc": 0.5909698580068455,
+    "score_secs": 0.1,
+    "thresholds": {
+      "1%": 0.15430355072021484,
+      "0.1%": 0.4210340678691864
+    },
+    "at_1%": {
+      "test_fpr": 0.05660697068341718,
+      "detection_rate": 0.16487362585737103,
+      "alarm_precision": 0.37179860688084326,
+      "per_label": {
+        "Bot": 0.0,
+        "DDoS": 0.06803890169120806,
+        "DoS GoldenEye": 0.13702623906705538,
+        "DoS Hulk": 0.26444894417124676,
+        "DoS Slowhttptest": 0.058317399617590825,
+        "DoS slowloris": 0.3268337975858867,
+        "FTP-Patator": 0.0,
+        "PortScan": 0.1355642538177408,
+        "SSH-Patator": 0.0,
+        "Web Attack - Brute Force": 0.0,
+        "Web Attack - Sql Injection": 0.0,
+        "Web Attack - XSS": 0.0
+      },
+      "unseen": {
+        "Heartbleed": 0.0,
+        "Infiltration": 0.08333333333333333
+      }
+    },
+    "at_0.1%": {
+      "test_fpr": 0.01905912002520214,
+      "detection_rate": 0.09421685614958189,
+      "alarm_precision": 0.5011244377811095,
+      "per_label": {
+        "Bot": 0.0,
+        "DDoS": 0.0,
+        "DoS GoldenEye": 0.0,
+        "DoS Hulk": 0.23158808215215504,
+        "DoS Slowhttptest": 0.0076481835564053535,
+        "DoS slowloris": 0.0064995357474466105,
+        "FTP-Patator": 0.0,
+        "PortScan": 5.5129830751419594e-05,
+        "SSH-Patator": 0.0,
+        "Web Attack - Brute Force": 0.0,
+        "Web Attack - Sql Injection": 0.0,
+        "Web Attack - XSS": 0.0
+      },
+      "unseen": {
+        "Heartbleed": 0.0,
+        "Infiltration": 0.0
+      }
+    }
+  },
+  "Isolation Forest / 로그+표준화": {
+    "roc_auc": 0.8791057503155665,
+    "pr_auc": 0.4131119072575976,
+    "score_secs": 13.3,
+    "thresholds": {
+      "1%": 0.6006300835929127,
+      "0.1%": 0.6784273079865846
+    },
+    "at_1%": {
+      "test_fpr": 0.06879039263791968,
+      "detection_rate": 0.04847082589495443,
+      "alarm_precision": 0.12524657825255683,
+      "per_label": {
+        "Bot": 0.0,
+        "DDoS": 0.07811584579932039,
+        "DoS GoldenEye": 0.13556851311953352,
+        "DoS Hulk": 0.01854208851605438,
+        "DoS Slowhttptest": 0.875717017208413,
+        "DoS slowloris": 0.25069637883008355,
+        "FTP-Patator": 0.0,
+        "PortScan": 0.0011577264457798115,
+        "SSH-Patator": 0.0,
+        "Web Attack - Brute Force": 0.0,
+        "Web Attack - Sql Injection": 0.0,
+        "Web Attack - XSS": 0.0
+      },
+      "unseen": {
+        "Heartbleed": 1.0,
+        "Infiltration": 0.7777777777777778
+      }
+    },
+    "at_0.1%": {
+      "test_fpr": 0.0055105820358366826,
+      "detection_rate": 1.1744808794512825e-05,
+      "alarm_precision": 0.0004329004329004329,
+      "per_label": {
+        "Bot": 0.0,
+        "DDoS": 0.0,
+        "DoS GoldenEye": 0.0,
+        "DoS Hulk": 0.0,
+        "DoS Slowhttptest": 0.0,
+        "DoS slowloris": 0.0,
+        "FTP-Patator": 0.0,
+        "PortScan": 5.5129830751419594e-05,
+        "SSH-Patator": 0.0,
+        "Web Attack - Brute Force": 0.0,
+        "Web Attack - Sql Injection": 0.0,
+        "Web Attack - XSS": 0.0
+      },
+      "unseen": {
+        "Heartbleed": 0.09090909090909091,
+        "Infiltration": 0.1388888888888889
+      }
+    }
+  },
+  "kNN 거리(k=5) / 로그+표준화": {
+    "roc_auc": 0.9225445835988116,
+    "pr_auc": 0.6007038684816649,
+    "score_secs": 4.0,
+    "thresholds": {
+      "1%": 4.500740051269531,
+      "0.1%": 8.632137298583984
+    },
+    "at_1%": {
+      "test_fpr": 0.0671651408551545,
+      "detection_rate": 0.24482053932161985,
+      "alarm_precision": 0.4255123703764187,
+      "per_label": {
+        "Bot": 0.0,
+        "DDoS": 0.12318868882552826,
+        "DoS GoldenEye": 0.13751214771622935,
+        "DoS Hulk": 0.47503615851894704,
+        "DoS Slowhttptest": 0.18164435946462715,
+        "DoS slowloris": 0.6583101207056639,
+        "FTP-Patator": 0.0,
+        "PortScan": 0.004686035613870665,
+        "SSH-Patator": 0.0,
+        "Web Attack - Brute Force": 0.006802721088435374,
+        "Web Attack - Sql Injection": 0.0,
+        "Web Attack - XSS": 0.0
+      },
+      "unseen": {
+        "Heartbleed": 1.0,
+        "Infiltration": 0.5833333333333334
+      }
+    },
+    "at_0.1%": {
+      "test_fpr": 0.005462850705946369,
+      "detection_rate": 0.09368833975382881,
+      "alarm_precision": 0.777030976037405,
+      "per_label": {
+        "Bot": 0.0,
+        "DDoS": 0.0,
+        "DoS GoldenEye": 0.0,
+        "DoS Hulk": 0.2307202776974255,
+        "DoS Slowhttptest": 0.0,
+        "DoS slowloris": 0.0,
+        "FTP-Patator": 0.0,
+        "PortScan": 5.5129830751419594e-05,
+        "SSH-Patator": 0.0,
+        "Web Attack - Brute Force": 0.0,
+        "Web Attack - Sql Injection": 0.0,
+        "Web Attack - XSS": 0.0
+      },
+      "unseen": {
+        "Heartbleed": 0.0,
+        "Infiltration": 0.2222222222222222
+      }
+    }
+  }
+}

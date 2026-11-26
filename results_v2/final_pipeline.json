@@ -1,0 +1,105 @@
+{
+  "label_noise_excluded_from_val": 968,
+  "knn_threshold": 15.880625042891822,
+  "test": {
+    "BENIGN": {
+      "ALLOW": 417723,
+      "ALERT": 246,
+      "BLOCK": 53,
+      "REVIEW": 990
+    },
+    "Bot": {
+      "ALLOW": 390,
+      "ALERT": 0,
+      "BLOCK": 0,
+      "REVIEW": 0
+    },
+    "DDoS": {
+      "ALLOW": 87,
+      "ALERT": 11,
+      "BLOCK": 25505,
+      "REVIEW": 0
+    },
+    "DoS GoldenEye": {
+      "ALLOW": 166,
+      "ALERT": 3,
+      "BLOCK": 1889,
+      "REVIEW": 0
+    },
+    "DoS Hulk": {
+      "ALLOW": 7823,
+      "ALERT": 3046,
+      "BLOCK": 23701,
+      "REVIEW": 0
+    },
+    "DoS Slowhttptest": {
+      "ALLOW": 43,
+      "ALERT": 4,
+      "BLOCK": 994,
+      "REVIEW": 5
+    },
+    "DoS slowloris": {
+      "ALLOW": 208,
+      "ALERT": 220,
+      "BLOCK": 649,
+      "REVIEW": 0
+    },
+    "FTP-Patator": {
+      "ALLOW": 11,
+      "ALERT": 8,
+      "BLOCK": 1168,
+      "REVIEW": 0
+    },
+    "PortScan": {
+      "ALLOW": 85,
+      "ALERT": 18,
+      "BLOCK": 18036,
+      "REVIEW": 0
+    },
+    "SSH-Patator": {
+      "ALLOW": 65,
+      "ALERT": 6,
+      "BLOCK": 573,
+      "REVIEW": 0
+    },
+    "Web Attack - Brute Force": {
+      "ALLOW": 33,
+      "ALERT": 13,
+      "BLOCK": 248,
+      "REVIEW": 0
+    },
+    "Web Attack - Sql Injection": {
+      "ALLOW": 5,
+      "ALERT": 0,
+      "BLOCK": 0,
+      "REVIEW": 0
+    },
+    "Web Attack - XSS": {
+      "ALLOW": 14,
+      "ALERT": 4,
+      "BLOCK": 113,
+      "REVIEW": 0
+    }
+  },
+  "test_summary": {
+    "detection_rate_any": 0.8951188574650004,
+    "detection_rate_alert_or_block": 0.8950601334210279,
+    "benign_block_rate": 0.00012648802420933052,
+    "benign_alert_or_block_rate": 0.0007135833818601853,
+    "benign_review_rate": 0.0023627008295705135
+  },
+  "unseen": {
+    "Heartbleed": {
+      "ALLOW": 3,
+      "ALERT": 0,
+      "BLOCK": 0,
+      "REVIEW": 8
+    },
+    "Infiltration": {
+      "ALLOW": 30,
+      "ALERT": 0,
+      "BLOCK": 0,
+      "REVIEW": 6
+    }
+  }
+}
