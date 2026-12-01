@@ -48,46 +48,62 @@ def decide(p_atk, anom, knn_th):
     return act
 
 
+def fit_pipeline(d, ytr, yva, seed=42):
+    """분류기 + kNN 이상 탐지 학습, 검증 정상으로 kNN 기준선 결정. seed 는 RF 무작위성·kNN 기준 표본 추출에 쓰임"""
+    rf = RandomForestClassifier(n_estimators=50, max_depth=10, n_jobs=-1, random_state=seed).fit(d["X_tr"], ytr)
+    cls = list(rf.classes_)
+    Xb = d["X_tr"][ytr == V.BENIGN]
+    sc = StandardScaler().fit(Xb.astype(np.float64))
+    R = np.clip(sc.transform(Xb.astype(np.float64)), -10, 10).astype(np.float32)
+    R = R[np.random.RandomState(seed).choice(len(Xb), KNN_REF, replace=False)]
+    # 이상 탐지 기준선: 검증 정상(라벨 오류 의심 제외)의 99.95 백분위
+    P_va = rf.predict_proba(d["X_va"])
+    noisy = (yva == V.BENIGN) & (P_va[:, cls.index("PortScan")] >= 0.99)
+    knn_th = float(np.quantile(knn_score(transform(sc, d["X_va"][(yva == V.BENIGN) & ~noisy]), R), KNN_Q))
+    return rf, sc, R, knn_th, int(noisy.sum())
+
+
+def transform(sc, X):
+    return np.clip(sc.transform(X.astype(np.float64)), -10, 10).astype(np.float32)
+
+
+def evaluate(rf, sc, R, knn_th, X, y_orig):
+    """원본 라벨별 판정 건수 표 + (정상이 섞여 있으면) 요약 지표"""
+    P = rf.predict_proba(X)
+    act = decide(1 - P[:, list(rf.classes_).index(V.BENIGN)], knn_score(transform(sc, X), R), knn_th)
+    tab = pd.crosstab(pd.Series(y_orig, name="label"), pd.Series(act, name="action"))
+    counts = {l: {a: int(tab.loc[l].get(a, 0)) for a in ["ALLOW", "ALERT", "BLOCK", "REVIEW"]} for l in tab.index}
+    atk = y_orig != V.BENIGN
+    summary = None
+    if (~atk).any():
+        summary = {
+            "detection_rate_any": float((act[atk] != "ALLOW").mean()),
+            "detection_rate_alert_or_block": float(np.isin(act[atk], ["ALERT", "BLOCK"]).mean()),
+            "benign_block_rate": float((act[~atk] == "BLOCK").mean()),
+            "benign_alert_or_block_rate": float(np.isin(act[~atk], ["ALERT", "BLOCK"]).mean()),
+            "benign_review_rate": float((act[~atk] == "REVIEW").mean()),
+        }
+    return tab, counts, summary
+
+
 def main():
     t0 = time.time()
     d = V.load()
     ytr, yva, yte = V.to_class(d["y_tr"]), V.to_class(d["y_va"]), V.to_class(d["y_te"])
     os.makedirs(OUT, exist_ok=True)
 
-    rf = RandomForestClassifier(n_estimators=50, max_depth=10, n_jobs=-1, random_state=42).fit(d["X_tr"], ytr)
+    rf, sc, R, knn_th, n_noisy = fit_pipeline(d, ytr, yva, seed=42)
     cls = list(rf.classes_)
-    ib = cls.index(V.BENIGN)
-
-    Xb = d["X_tr"][ytr == V.BENIGN]
-    sc = StandardScaler().fit(Xb.astype(np.float64))
-    tf = lambda X: np.clip(sc.transform(X.astype(np.float64)), -10, 10).astype(np.float32)
-    R = tf(Xb)[np.random.RandomState(42).choice(len(Xb), KNN_REF, replace=False)]
-
-    # 이상 탐지 기준선: 검증 정상(라벨 오류 의심 제외)의 99.95 백분위
-    P_va = rf.predict_proba(d["X_va"])
-    noisy = (yva == V.BENIGN) & (P_va[:, cls.index("PortScan")] >= 0.99)
-    knn_th = float(np.quantile(knn_score(tf(d["X_va"][(yva == V.BENIGN) & ~noisy]), R), KNN_Q))
 
     # 테스트 + 미학습 공격에 3단 판정 적용
-    res = {"label_noise_excluded_from_val": int(noisy.sum()), "knn_threshold": knn_th}
+    res = {"label_noise_excluded_from_val": n_noisy, "knn_threshold": knn_th}
     for split, X, y_orig in [("test", d["X_te"], d["y_te"]), ("unseen", d["X_un"], d["y_un"])]:
-        P = rf.predict_proba(X)
-        act = decide(1 - P[:, ib], knn_score(tf(X), R), knn_th)
-        tab = pd.crosstab(pd.Series(y_orig, name="label"), pd.Series(act, name="action"))
-        res[split] = {l: {a: int(tab.loc[l].get(a, 0)) for a in ["ALLOW", "ALERT", "BLOCK", "REVIEW"]} for l in tab.index}
+        tab, res[split], summary = evaluate(rf, sc, R, knn_th, X, y_orig)
         print(f"\n[{split}] 원본 라벨별 판정 건수 (BLOCK=차단 후보, ALERT=경보, REVIEW=미지 의심)")
         print(tab.to_string())
-        if split == "test":
-            atk = y_orig != V.BENIGN
-            flagged = act != "ALLOW"
-            res["test_summary"] = {
-                "detection_rate_any": float(flagged[atk].mean()),
-                "detection_rate_alert_or_block": float(np.isin(act[atk], ["ALERT", "BLOCK"]).mean()),
-                "benign_block_rate": float((act[~atk] == "BLOCK").mean()),
-                "benign_alert_or_block_rate": float(np.isin(act[~atk], ["ALERT", "BLOCK"]).mean()),
-                "benign_review_rate": float((act[~atk] == "REVIEW").mean()),
-            }
-            print({k: f"{v*100:.3f}%" for k, v in res["test_summary"].items()})
+        if summary:
+            res["test_summary"] = summary
+            print({k: f"{v*100:.3f}%" for k, v in summary.items()})
 
     # 서버용 산출물
     rf.n_jobs = 1

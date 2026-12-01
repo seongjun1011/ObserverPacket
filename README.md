@@ -57,9 +57,24 @@
 
 ### 4. 최종 파이프라인과 서버
 
-- 테스트 50만 건: 공격 탐지율 **89.5%**, 정상이 차단 후보가 된 비율 **0.013%**, 미학습 Heartbleed 11건 중 8건을 미지 의심으로 분류
+- 테스트 50만 건 (서버 모델, seed 42): 공격 탐지율 **89.5%**, 정상이 차단 후보가 된 비율 **0.013%**, 미학습 Heartbleed 11건 중 8건을 미지 의심으로 분류
+- **seed 5회 반복** (`exp6_seeds.py`): 탐지율 **89.76 ± 0.84%**, 정상 차단 후보 **0.014 ± 0.002%** 로 안정. 단 정상이 미지 의심으로 가는 비율은 **0.87 ± 0.39%** (0.24 ~ 1.25%)로 흔들렸고, 서버 모델(seed 42)의 0.24%는 5번 중 가장 좋은 경우였음
 - 1건 추론 지연: RF 트리를 직접 순회(`ids_core.FastForest`, sklearn 과 결과 동일)해 **7.6ms → 0.2ms**, 서버 전체 평균 **약 3ms**
 - 시연: SSH 무차별 대입 40건 주입 → 경보, 경보, **차단**, 이후 37건은 모델에 넣기 전에 버림
+
+### 5. 분석가 피드백 반영 (`retrain_v2.py --simulate`)
+
+미지 의심 → 분석가 판정 → 반영의 순환을 시간 순서로 시뮬레이션했습니다 (라벨별 앞 10% 기간에 올라온 미지 의심 19건만 분석가가 판정, 나머지 45만 건으로 평가).
+
+| 반영 방식 | 정상 미지 의심 | 정상 경보·차단 | 뒤에 다시 온 Heartbleed 5건 |
+|---|---:|---:|---|
+| 반영 전 | 981건 | 289건 | 미지 의심 4 |
+| 분류기 재학습 (피드백 가중치 100) | 218건 | **4,517건** | 차단 4 (이름까지 맞힘) |
+| **피드백 기억 (채택)** | **218건** | **289건 (그대로)** | **차단 4 (이름까지 맞힘)** |
+
+- 분류기를 다시 학습하면 피드백 몇 건만 넣어도 정상 수천 건이 DDoS로 뒤집혔습니다 (라벨 오류 의심 덩어리가 결정 경계에 걸쳐 있음).
+- 그래서 분류기는 그대로 두고, 분석가가 확인한 공격은 **표본으로 기억**(반경 안이면 그 이름으로 차단 후보), 정상 판정은 **kNN 정상 기준 표본에 추가**하는 방식을 택했습니다.
+- Infiltration은 피드백 6건으로도 뒤의 18건을 잡지 못했습니다 (공격마다 모양이 다름).
 
 <details>
 <summary>v1 결과 (공격 5종, 시드 3개 평균)</summary>
@@ -87,13 +102,16 @@
 ```
 CIC-IDS2017 CSV ─> merge_cic.py --keep-all ─> v2lib.py (시간 순서 70/10/20 분할 캐시)
                                                  ├─> exp1~5_*.py ─> results_v2/ (실험 표)
-                                                 └─> train_v2.py ─> models_v2/ (RF, kNN 기준 표본, 기준값, 테스트 샘플)
+                                                 ├─> train_v2.py ─> models_v2/ (RF, kNN 기준 표본, 기준값, 테스트 샘플)
+                                                 └─> exp6_seeds.py · retrain_v2.py --simulate ─> results_v2/
+feedback/review_labels.jsonl (분석가 판정) ─> retrain_v2.py ─> models_v2_fb/ (+ 피드백 기억)
 
 simulator.py ────────── POST /api/predict ──────┐
 대시보드 공격 주입 버튼 ─ POST /api/demo/inject ──┤
                                                 ▼
      app.py: [차단된 IP? → 버림] → RF 공격 확률 + kNN 이상 점수 → 경보/차단 후보/미지 의심/통과
-             → IPS 규칙(같은 IP 반복 → 차단 목록) · 미지 의심 대기열(분석가 판정 → feedback/ 재학습 데이터)
+             → [피드백 기억 반경 안? → 그 이름으로 차단 후보]
+             → IPS 규칙(같은 IP 반복 → 차단 목록) · 미지 의심 대기열(분석가 판정 → feedback/)
                                                 │
 브라우저 ── GET /api/dashboard-data (1초) ───────┘   static/dashboard.html
 ```
@@ -121,7 +139,8 @@ python simulator.py --rate 2 --attack-ratio 0.4
 
 - 시뮬레이터는 학습에 쓰지 않은 **테스트 구간 플로우**(`models_v2/test_samples.csv`)만 보냅니다.
 - **공격 시나리오 주입 › 학습한 공격**: 공격자 1명이 몰아치는 장면을 재생 → IPS가 몇 건 만에 차단하고 이후 플로우를 버리는 과정을 볼 수 있습니다.
-- **학습에 없던 공격**(Heartbleed, 내부 침투): 분류기는 모르는 공격이라 '미지 의심' 대기열로 갑니다. 공격/정상 버튼으로 판정하면 `feedback/review_labels.jsonl` 에 재학습용으로 저장됩니다.
+- **학습에 없던 공격**(Heartbleed, 내부 침투): 분류기는 모르는 공격이라 '미지 의심' 대기열로 갑니다. 공격/정상 버튼으로 판정하면 `feedback/review_labels.jsonl` 에 저장됩니다.
+- 판정을 모델에 반영하려면 `python retrain_v2.py` (→ `models_v2_fb/`) 후 `MODELS_DIR=models_v2_fb uvicorn app:app --port 8000` 으로 다시 띄웁니다. 같은 공격이 다시 오면 '미지 의심'이 아니라 그 이름으로 경보·차단됩니다.
 - IPS 스위치를 끄면 탐지만 하는 IDS로 동작합니다.
 
 ### 처음부터 재현하기
@@ -139,16 +158,19 @@ python simulator.py --rate 2 --attack-ratio 0.4
    python exp4_zeroday.py      # 처음 보는 공격
    python exp5_hybrid.py       # 경보·차단 기준 탐색
    python train_v2.py          # models_v2/ 생성 + 최종 파이프라인 평가
+   python exp6_seeds.py        # seed 5회 반복 (약 10분)
+   python retrain_v2.py --simulate   # 분석가 피드백 반영 실험 (약 5분)
    ```
 4. v1(공격 5종) 실험 재현은 [DEVLOG.md 9장](DEVLOG.md#9-재현-방법).
 
-### Docker (미검증)
+### Docker
 
 ```bash
-docker compose up --build
+docker compose up --build              # 서버 + 시뮬레이터
+PORT=8001 docker compose up --build    # 8000 이 사용 중이면 다른 포트로
 ```
 
-`models_v2/`를 컨테이너에 연결합니다. 작업 환경에 Docker가 없어 빌드를 확인하지 못했습니다.
+`models_v2/`(읽기 전용)와 `feedback/`(분석가 판정 보존)을 컨테이너에 연결합니다. Docker 29.2 에서 빌드·실행, 대시보드 접속, 시뮬레이터 연결, 공격 주입 → 차단까지 확인했습니다.
 
 ---
 
@@ -161,9 +183,9 @@ docker compose up --build
 | `GET` | `/api/ips` | IPS 설정, 차단 목록, 누적 차단·버린 플로우 |
 | `POST` | `/api/ips/config` | `{enabled, window_s, hits, ttl_s}` IPS 켜기/끄기·규칙 변경 |
 | `POST` | `/api/ips/unblock` | `{ip}` 차단 해제 |
-| `POST` | `/api/review/{id}` | `{verdict, label?}` (verdict = `attack` 또는 `benign`) 미지 의심 건 판정 → 재학습 데이터로 저장 |
+| `POST` | `/api/review/{id}` | `{verdict, label?}` (verdict = `attack` 또는 `benign`) 미지 의심 건 판정 → `feedback/` 에 저장 (`retrain_v2.py` 로 반영) |
 | `GET` | `/api/dashboard-data` | 대시보드 집계 (유형·조치별 건수, 로그 50건, 위험도 추이, IPS, 대기열, 통계) |
-| `GET` | `/api/model-info` | 클래스, 분류기, 이상 탐지, 기준값, 주입 가능한 공격 |
+| `GET` | `/api/model-info` | 클래스, 분류기, 이상 탐지, 기준값, 주입 가능한 공격, 피드백 기억 정보 |
 | `GET` | `/healthz` | 상태 확인 |
 
 잘못된 입력은 `422`, 주입 중 재요청은 `409`, 없는 대상은 `404`를 반환합니다.
@@ -179,6 +201,8 @@ docker compose up --build
 | `v2lib.py` | v2 공통: 라벨 체계, 시간 순서 70/10/20 분할 캐시, 로그 전처리, IDS 지표 |
 | `exp1_coverage.py` ~ `exp5_hybrid.py` | v2 실험 1~5 |
 | `train_v2.py` | 서버용 v2 모델 학습 + 최종 파이프라인 평가 |
+| `exp6_seeds.py` | 최종 파이프라인 seed 5회 반복 |
+| `retrain_v2.py` | 분석가 피드백 반영 (`--simulate`: 재학습 vs 피드백 기억 비교 실험) |
 | `merge_cic.py` | CIC-IDS2017 요일별 CSV 병합 (실제 기록 시간 순서, 라벨 정규화) |
 | `simulator.py` | 테스트 구간 플로우를 서버로 계속 전송 |
 | `static/dashboard.html` | 관제 화면 |
@@ -194,10 +218,11 @@ docker compose up --build
 ## 한계
 
 - **실시간 캡처가 아니라 재생이고, IPS는 시뮬레이션입니다.** 실제 감시는 패킷 캡처 → CICFlowMeter(같은 78개 피처) → `/api/predict`, 실제 차단은 차단 판정을 방화벽 API로 넘기는 연결이 필요합니다.
-- **조용한 공격(무차별 대입·웹·Bot)은 처음 보면 못 잡습니다.** 플로우 단위가 아니라 IP별 시간창 집계 피처가 필요합니다. Bot은 학습한 상태에서도 0% (행동이 시간에 따라 변함).
+- **조용한 공격(무차별 대입·웹·Bot)은 처음 보면 못 잡습니다.** 플로우 단위가 아니라 IP별 시간창 집계 피처가 필요한데, 쓰는 CSV에 IP·시각 열이 없어 보류했습니다. Bot은 학습한 상태에서도 0% (행동이 시간에 따라 변함).
 - **기준선이 시기에 따라 옮겨 갑니다.** 검증 시기에 맞춘 오탐률 1%가 다른 시기에는 5~7%가 되기도 했습니다.
 - **라벨 오류 판단은 추정입니다.** IP가 없는 CSV라 일부는 확정하지 못했습니다.
-- v2 수치는 시드 42 한 번의 결과입니다 (v1은 시드 3개 반복).
+- **정상 미지 의심 비율은 seed에 따라 0.24 ~ 1.25%로 흔들립니다.** kNN 정상 기준 표본 5,000개를 무엇으로 뽑느냐에 민감합니다.
+- **피드백 반영은 비슷한 모양의 공격에만 통합니다.** Heartbleed처럼 모양이 일정한 공격은 몇 건으로 잡히지만, Infiltration처럼 제각각인 공격은 잡히지 않습니다.
 - '탐지 근거'는 (RF 전역 중요도 × 표준화 편차 |z|) 간이 지표이며 SHAP 같은 개별 기여도가 아닙니다.
 
 ---

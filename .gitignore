@@ -17,3 +17,7 @@ __pycache__/
 runs/*/models/
 feedback/
 cache/
+
+# 피드백 재학습 모델 (retrain_v2.py 로 언제든 다시 만듦)
+models_v2_fb/
+runs_exp*.log

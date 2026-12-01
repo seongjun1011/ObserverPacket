@@ -1,0 +1,12 @@
+# 이미지에는 서버 코드만 필요 (모델은 볼륨으로 연결). 데이터(약 2GB)·캐시·실험 결과를 빌드 컨텍스트에서 제외
+data/
+cache/
+models*/
+results*/
+runs/
+feedback/
+docs/
+__pycache__/
+*.log
+*.csv
+.git/

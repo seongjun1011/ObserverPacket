@@ -3,11 +3,13 @@ services:
   api:
     build: .
     ports:
-      - "8000:8000"
+      - "${PORT:-8000}:8000"          # 다른 포트: PORT=8001 docker compose up
     environment:
       MODELS_DIR: /app/models
+      TZ: KST-9                          # 로그 시각을 한국 시간으로 (slim 이미지엔 tzdata 가 없어 POSIX 표기)
     volumes:
       - ./models_v2:/app/models:ro
+      - ./feedback:/app/feedback          # 분석가 판정(재학습용)을 컨테이너 밖에 보존
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz')"]
       interval: 5s
@@ -19,6 +21,7 @@ services:
     command: ["python", "simulator.py", "--rate", "2", "--attack-ratio", "0.4"]
     environment:
       API_URL: http://api:8000/api/predict
+      TZ: KST-9
       SAMPLES: /app/models/test_samples.csv
     volumes:
       - ./models_v2:/app/models:ro

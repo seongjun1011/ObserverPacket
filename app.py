@@ -62,6 +62,13 @@ BENIGN_COL = classes.index(core.BENIGN)
 feature_names: List[str] = meta["feature_names"]
 importances = np.asarray(meta["rf_importances"])
 UNSEEN = meta.get("unseen_labels", [])
+# 피드백 기억(retrain_v2.py 로 만든 모델에만 있음): 분석가가 '공격'으로 확인한 표본. 반경 안의 플로우는 그 이름으로 차단 후보
+_mem_path = os.path.join(MODELS_DIR, "feedback_memory.npz")
+if os.path.exists(_mem_path):
+    _m = np.load(_mem_path)
+    mem_M, mem_labels, mem_radius = _m["M"].astype(np.float64), [str(x) for x in _m["labels"]], _m["radius"]
+else:
+    mem_M, mem_labels, mem_radius = np.zeros((0, len(meta["feature_names"]))), [], np.zeros(0)
 
 # ------------------------------------------------------------------ 공유 상태 (잠금으로 보호)
 lock = threading.Lock()
@@ -169,9 +176,16 @@ def infer(arr, src_ip, dst_ip, dst_port, true_label=None, source="simulator"):
         action = "REVIEW"
     else:
         action = "ALLOW"
+    if action in ("ALLOW", "REVIEW") and len(mem_M):              # 피드백 기억: 분석가가 확인한 공격과 거의 같으면 차단 후보
+        dist = np.sqrt(((mem_M - z) ** 2).sum(1))
+        j = int(dist.argmin())
+        if dist[j] < mem_radius[j]:
+            action, attack_type = "BLOCK", mem_labels[j]
+            p_atk = max(p_atk, 0.95)                              # 위험도 표시용 (분석가 확인 = 높은 확신)
     if action in ("BLOCK", "ALERT") and attack_type == core.BENIGN:   # 공격 확률 합은 높지만 최다 클래스가 정상인 경우
         attack_type = classes[int(np.argmax(np.where(np.arange(len(classes)) == BENIGN_COL, -1, probs)))]
     shown_type = "UNKNOWN" if action == "REVIEW" else (attack_type if action != "ALLOW" else core.BENIGN)
+    conf_p = float(probs[classes.index(attack_type)]) if attack_type in classes else p_atk
     risk = risk_of(action, p_atk, ratio)
     severity = severity_of(risk)
     zs = (arr[0] - knn_scaler.mean_) / knn_scaler.scale_
@@ -203,7 +217,7 @@ def infer(arr, src_ip, dst_ip, dst_port, true_label=None, source="simulator"):
     else:                                                         # 미학습 공격: 어떤 식으로든 걸러냈으면(ALLOW 가 아니면) 탐지 성공
         correct = action != "ALLOW"
     rec = {"timestamp": time.strftime("%H:%M:%S"), "src_ip": src_ip, "dst_ip": dst_ip, "dst_port": dst_port,
-           "attack_type": shown_type, "confidence": round(float(probs[classes.index(attack_type)]) * 100, 1),
+           "attack_type": shown_type, "confidence": round(conf_p * 100, 1),
            "p_attack": round(p_atk * 100, 1), "anomaly_ratio": round(ratio, 2), "risk_score": risk, "severity": severity,
            "action": "BLOCK" if newly_blocked else action, "latency_ms": latency_ms, "top_features": why,
            "true_label": true_label, "source": source, "correct": correct}
@@ -402,7 +416,7 @@ def model_info():
             "anomaly": meta["anomaly"], "thresholds": TH, "models_dir": os.path.basename(MODELS_DIR),
             "split": meta.get("split"), "data_file": meta.get("data_file"), "trained_at": meta.get("trained_at"),
             "n_train": meta.get("n_train"), "n_test": meta.get("n_test"), "injectable": injectable(),
-            "unseen": UNSEEN}
+            "unseen": UNSEEN, "feedback_memory": meta.get("feedback_memory")}
 
 
 @app.get("/healthz")
