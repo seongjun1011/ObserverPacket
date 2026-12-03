@@ -21,3 +21,8 @@ cache/
 # 피드백 재학습 모델 (retrain_v2.py 로 언제든 다시 만듦)
 models_v2_fb/
 runs_exp*.log
+
+# 발표 자료·보고서 파일 (학번·이름이 들어 있어 올리지 않음)
+docs/presentation/*.pptx
+docs/presentation/*.docx
+docs/presentation/*.pdf

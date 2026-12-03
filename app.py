@@ -32,7 +32,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-import ids_core as core
+import ids_serving as core
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 MODELS_DIR = os.environ.get("MODELS_DIR", os.path.join(BASE_DIR, "models_v2"))
@@ -114,6 +114,8 @@ def severity_of(risk):
 
 
 def _expire_blocks(now):
+    for ip in [ip for ip, dq in hit_times.items() if not dq or now - dq[-1] > ips["window_s"]]:
+        del hit_times[ip]                                         # 오래된 누적 기록 삭제 (IP 가 계속 바뀌어도 메모리가 늘지 않게)
     for ip in [ip for ip, b in blocked.items() if b["until"] <= now]:
         del blocked[ip]
 
@@ -146,9 +148,10 @@ def infer(arr, src_ip, dst_ip, dst_port, true_label=None, source="simulator"):
         drop = ips["enabled"] and src_ip in blocked
         if drop:
             blocked[src_ip]["dropped"] += 1
+            drop_attack = blocked[src_ip]["attack"]               # 잠금 안에서 읽어 둠 (직후 해제돼도 이름이 사라지지 않게)
     if drop:                                                      # 실제 IPS 처럼 모델에 넣기 전에 버림
         rec = {"timestamp": time.strftime("%H:%M:%S"), "src_ip": src_ip, "dst_ip": dst_ip, "dst_port": dst_port,
-               "attack_type": blocked.get(src_ip, {}).get("attack", "-"), "confidence": None, "risk_score": 100.0,
+               "attack_type": drop_attack, "confidence": None, "risk_score": 100.0,
                "severity": "CRITICAL", "action": "DROP", "latency_ms": round((time.perf_counter() - t0) * 1000, 3),
                "top_features": [], "true_label": true_label, "source": source, "correct": None, "anomaly_ratio": None}
         with lock:
@@ -222,10 +225,7 @@ def infer(arr, src_ip, dst_ip, dst_port, true_label=None, source="simulator"):
            "action": "BLOCK" if newly_blocked else action, "latency_ms": latency_ms, "top_features": why,
            "true_label": true_label, "source": source, "correct": correct}
     with lock:
-        if shown_type in attack_counts:
-            attack_counts[shown_type] += 1
-        else:
-            attack_counts[shown_type] = attack_counts.get(shown_type, 0) + 1
+        attack_counts[shown_type] = attack_counts.get(shown_type, 0) + 1
         action_counts[rec["action"]] += 1
         recent_logs.appendleft(rec)
         risk_history.append(risk)
@@ -260,6 +260,8 @@ def _new_attacker_ip():
         if ip not in used:
             return ip
     return f"{ATTACKER_NET}66"
+
+
 _samples = None
 injection = {"attack": None, "total": 0, "done": 0}
 

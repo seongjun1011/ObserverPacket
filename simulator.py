@@ -51,7 +51,7 @@ if info["n_features"] != len(feature_cols):
     sys.exit(f"피처 수 불일치: 서버 {info['n_features']} vs 샘플 {len(feature_cols)}")
 
 print(f"시뮬레이터 시작: 초당 {args.rate}건, 공격 비율 {args.attack_ratio:.0%}, 학습 분할 방식 {info.get('split')}")
-sent = correct = 0
+sent = judged = correct = 0
 while args.count == 0 or sent < args.count:
     pool = attack if random.random() < args.attack_ratio else benign
     row = pool.sample(n=1).iloc[0]
@@ -65,11 +65,12 @@ while args.count == 0 or sent < args.count:
         res.raise_for_status()
         r = res.json()
         sent += 1
+        judged += int(r["correct"] is not None)            # 이미 차단된 IP 라 버려진(DROP) 건은 판정을 안 했으므로 정확도에서 제외
         correct += int(bool(r["correct"]))
         mark = {True: "O", False: "X", None: "-"}[r["correct"]]
         print(f"[{sent:>5}] 정답 {row['Label']:<12s} 예측 {r['attack_type']:<12s} {mark}  "
-              f"{r.get('action', ''):<6s} 위험도 {r['risk_score']:>5.1f} {r['severity']:<8s} 지연 {r['latency_ms']:.2f}ms  (누적 정확도 {correct / sent:.1%})")
+              f"{r.get('action', ''):<6s} 위험도 {r['risk_score']:>5.1f} {r['severity']:<8s} 지연 {r['latency_ms']:.2f}ms  (누적 정확도 {correct / max(judged, 1):.1%})")
     except Exception as e:
         print("전송 실패:", e)
     time.sleep(1.0 / args.rate)
-print(f"종료: {sent}건 전송, 누적 정확도 {correct / max(sent, 1):.1%}")
+print(f"종료: {sent}건 전송, 판정 {judged}건, 누적 정확도 {correct / max(judged, 1):.1%}")

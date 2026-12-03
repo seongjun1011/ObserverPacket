@@ -1,0 +1,9 @@
+# 서버(app.py)와 시뮬레이터만 실행할 때 필요한 것 (Docker 이미지도 이것만 설치)
+# 학습·실험까지 하려면 requirements.txt
+fastapi>=0.110
+uvicorn>=0.27
+scikit-learn==1.9.0   # 모델(rf.joblib)을 저장한 버전과 같아야 함
+pandas>=2.0
+numpy>=1.26
+joblib>=1.3
+requests>=2.31

@@ -514,7 +514,10 @@ function renderReview(d) {
     who.append(nm, el('div', `${x.timestamp} · 정상 기준선의 ${x.anomaly_ratio}배 · ${top || '-'}${x.true_label ? ` · 시연 정답 ${clsInfo(x.true_label).ko}` : ''}`));
     const btns = el('div', null, 'btns');
     const ba = el('button', '공격', 'btn sm danger'), bb = el('button', '정상', 'btn sm'); ba.type = bb.type = 'button';
-    ba.addEventListener('click', () => post(`/api/review/${x.id}`, { verdict: 'attack' }));
+    ba.addEventListener('click', () => {
+      const name = prompt('공격 이름 (모르면 비워 두세요)', '');      // 이름을 붙이면 피드백 기억이 같은 이름으로 판정
+      if (name !== null) post(`/api/review/${x.id}`, { verdict: 'attack', label: name.trim().slice(0, 64) || null });
+    });
     bb.addEventListener('click', () => post(`/api/review/${x.id}`, { verdict: 'benign' }));
     btns.append(ba, bb); it.append(who, btns); return it;
   }));

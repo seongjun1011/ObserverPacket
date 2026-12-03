@@ -13,8 +13,9 @@ import torch.nn as nn
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 
+from ids_serving import BENIGN, FastForest, top_features  # noqa: F401  (서버와 같은 구현을 함께 씀)
+
 TARGET_LABELS = ["BENIGN", "DDoS", "PortScan", "FTP-Patator", "SSH-Patator"]
-BENIGN = "BENIGN"
 CLIP = 10.0   # 표준화한 뒤 값을 ±10 으로 제한: 극단값(예: Flow Bytes/s)이 오토인코더 오차를 폭주시키는 것을 막음
 
 
@@ -135,15 +136,6 @@ def compute_risk(attack_type, confidence, mse, threshold):
     return risk, severity
 
 
-def top_features(z_row, importances, names, k=3):
-    """탐지 근거 후보 상위 k개 = (RF 전역 중요도) x (이 플로우의 표준화 편차 |z|).
-    ※ 정확한 개별 기여도(SHAP 등)가 아니라 '중요한 피처가 평소와 얼마나 달랐는가'를 보여주는 간이 지표"""
-    score = np.asarray(importances) * np.abs(z_row)
-    idx = np.argsort(score)[::-1][:k]
-    return [{"feature": names[i], "z": round(float(z_row[i]), 2), "importance": round(float(importances[i]), 3)}
-            for i in idx]
-
-
 # =====================================================================
 # 산출물 저장/불러오기
 # =====================================================================
@@ -174,32 +166,3 @@ def load_artifacts(models_dir):
         mlp.load_state_dict(mk["state_dict"])
         mlp.eval()
     return {"scaler": scaler, "rf": rf, "mlp": mlp, "ae": ae, "meta": meta, "ae_threshold": float(ckpt["threshold"])}
-
-
-# =====================================================================
-# 1건 추론용 빠른 Random Forest (서버 지연 단축)
-# =====================================================================
-class FastForest:
-    """학습된 sklearn RandomForestClassifier 의 트리 배열을 꺼내 '1행'을 직접 순회해 확률을 계산.
-    결과는 rf.predict_proba 와 같음 (load 시 검증). sklearn 은 1행이라도 트리마다 입력 검증·병렬 처리 준비를 반복해
-    50그루면 수 ms 가 드는데, 깊이 10 트리를 따라 내려가는 실제 계산은 트리당 비교 10번뿐이라 이 오버헤드를 없앤 것"""
-
-    def __init__(self, rf):
-        self.classes_ = rf.classes_
-        self.trees = []
-        for est in rf.estimators_:
-            t = est.tree_
-            v = t.value[:, 0, :].astype(np.float64)
-            v = v / np.maximum(v.sum(axis=1, keepdims=True), 1e-12)       # 잎의 클래스 비율 (sklearn predict_proba 와 동일)
-            self.trees.append((t.children_left.tolist(), t.children_right.tolist(), t.feature.tolist(),
-                               t.threshold.tolist(), v))
-
-    def predict_proba_one(self, x):
-        x = np.asarray(x, dtype=np.float32).ravel().tolist()               # sklearn 과 같은 float32 비교
-        acc = None
-        for left, right, feat, thr, val in self.trees:
-            n = 0
-            while left[n] != -1:
-                n = left[n] if x[feat[n]] <= thr[n] else right[n]
-            acc = val[n].copy() if acc is None else acc + val[n]
-        return acc / len(self.trees)

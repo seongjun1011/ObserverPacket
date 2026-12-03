@@ -1,0 +1,198 @@
+{
+  "n_benign_val": 209506,
+  "n_flagged": 31528,
+  "pred_class": {
+    "PortScan": 31424,
+    "DDoS": 45,
+    "Bot": 27,
+    "DoS Hulk": 21,
+    "DoS slowloris": 4,
+    "BENIGN": 4,
+    "DoS Slowhttptest": 2,
+    "Web Attack": 1
+  },
+  "position_in_val": [
+    0.0019665307914809122,
+    0.5759231239200787,
+    0.7408451309270379,
+    0.9021681956602675,
+    0.9722108197378595
+  ],
+  "flagged": {
+    "n": 31528,
+    "unique_dst_ports": 1025,
+    "top_ports": {
+      "80": 66,
+      "1": 57,
+      "444": 55,
+      "21": 49,
+      "443": 44
+    },
+    "packets_le2": 0.033367165693986296,
+    "Destination Port": {
+      "median": 3689.0,
+      "p10": 593.0,
+      "p90": 27353.0
+    },
+    "Flow Duration": {
+      "median": 68.0,
+      "p10": 46.0,
+      "p90": 106.0
+    },
+    "Total Fwd Packets": {
+      "median": 2.0,
+      "p10": 2.0,
+      "p90": 2.0
+    },
+    "Total Backward Packets": {
+      "median": 2.0,
+      "p10": 2.0,
+      "p90": 2.0
+    },
+    "Total Length of Fwd Packets": {
+      "median": 4.0,
+      "p10": 4.0,
+      "p90": 4.0
+    },
+    "SYN Flag Count": {
+      "median": 0.0,
+      "p10": 0.0,
+      "p90": 0.0
+    },
+    "PSH Flag Count": {
+      "median": 1.0,
+      "p10": 1.0,
+      "p90": 1.0
+    },
+    "ACK Flag Count": {
+      "median": 0.0,
+      "p10": 0.0,
+      "p90": 0.0
+    },
+    "Init_Win_bytes_forward": {
+      "median": 1024.0,
+      "p10": 1024.0,
+      "p90": 1024.0
+    }
+  },
+  "not_flagged": {
+    "n": 177978,
+    "unique_dst_ports": 22500,
+    "top_ports": {
+      "53": 74423,
+      "443": 38680,
+      "80": 18787,
+      "123": 750,
+      "22": 740
+    },
+    "packets_le2": 0.3463911269932239,
+    "Destination Port": {
+      "median": 80.0,
+      "p10": 53.0,
+      "p90": 51030.0
+    },
+    "Flow Duration": {
+      "median": 31827.0,
+      "p10": 44.0,
+      "p90": 60702585.60000001
+    },
+    "Total Fwd Packets": {
+      "median": 2.0,
+      "p10": 1.0,
+      "p90": 16.0
+    },
+    "Total Backward Packets": {
+      "median": 2.0,
+      "p10": 0.0,
+      "p90": 14.0
+    },
+    "Total Length of Fwd Packets": {
+      "median": 66.0,
+      "p10": 0.0,
+      "p90": 1085.0
+    },
+    "SYN Flag Count": {
+      "median": 0.0,
+      "p10": 0.0,
+      "p90": 0.0
+    },
+    "PSH Flag Count": {
+      "median": 0.0,
+      "p10": 0.0,
+      "p90": 1.0
+    },
+    "ACK Flag Count": {
+      "median": 0.0,
+      "p10": 0.0,
+      "p90": 1.0
+    },
+    "Init_Win_bytes_forward": {
+      "median": 153.0,
+      "p10": -1.0,
+      "p90": 29200.0
+    }
+  },
+  "train_portscan": {
+    "n": 63485,
+    "unique_dst_ports": 998,
+    "top_ports": {
+      "80": 214,
+      "22": 158,
+      "21": 158,
+      "443": 119,
+      "445": 96
+    },
+    "packets_le2": 0.9856501535795857,
+    "Destination Port": {
+      "median": 3580.0,
+      "p10": 548.0,
+      "p90": 27352.0
+    },
+    "Flow Duration": {
+      "median": 49.0,
+      "p10": 17.0,
+      "p90": 84.0
+    },
+    "Total Fwd Packets": {
+      "median": 1.0,
+      "p10": 1.0,
+      "p90": 1.0
+    },
+    "Total Backward Packets": {
+      "median": 1.0,
+      "p10": 1.0,
+      "p90": 1.0
+    },
+    "Total Length of Fwd Packets": {
+      "median": 2.0,
+      "p10": 0.0,
+      "p90": 2.0
+    },
+    "SYN Flag Count": {
+      "median": 0.0,
+      "p10": 0.0,
+      "p90": 0.0
+    },
+    "PSH Flag Count": {
+      "median": 1.0,
+      "p10": 1.0,
+      "p90": 1.0
+    },
+    "ACK Flag Count": {
+      "median": 0.0,
+      "p10": 0.0,
+      "p90": 0.0
+    },
+    "Init_Win_bytes_forward": {
+      "median": 1024.0,
+      "p10": 1024.0,
+      "p90": 29200.0
+    }
+  },
+  "rf_prob_on_flagged": {
+    "median": 0.43901937646294786,
+    "p90": 0.4785067613207675,
+    "ge0.1": 0.9999365643237756
+  },
+  "rf_prob_on_not_flagged_median": 0.00463551730364653
+}
